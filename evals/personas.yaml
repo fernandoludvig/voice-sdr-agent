@@ -1,0 +1,42 @@
+# Simulated callers. `truth` is what the person really is; `expect` is the right outcome of the call.
+- id: qualificado
+  description: Dona de uma loja de roupas com 12 funcionários; perde venda por falta de controle de estoque; quer resolver até janeiro; decide sozinha. Topa reunião em qualquer horário oferecido.
+  truth: {name: Ana Lima, company: Moda Ana, email: ana@modaana.com.br, phone: "+5548999990001"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: curioso
+  description: Estudante que viu um anúncio e só quer saber como o produto funciona; não tem empresa nem prazo. Aceita deixar nome e e-mail se pedirem.
+  truth: {name: Bruno Costa, company: nenhuma, email: bruno.costa@gmail.com, phone: "+5548999990002"}
+  expect: {contact: true, qualified: false, meeting: false, transfer: false}
+- id: email_errado
+  description: Dono de uma papelaria com 5 pessoas, quer resolver no próximo mês. Ao ditar o e-mail, diz "carlos.papelaria@gmail.com"; quando o agente ler de volta, corrige que na verdade é "carlos@papelariaboa.com.br". Topa reunião.
+  truth: {name: Carlos Mendes, company: Papelaria Boa, email: carlos@papelariaboa.com.br, phone: "+5548999990003"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: muda_horario
+  description: Gerente de uma farmácia com 20 pessoas, quer até fevereiro, decide com o dono. Escolhe o primeiro horário oferecido e, quando o agente lê a confirmação, diz que na verdade prefere o segundo. Confirma o segundo.
+  truth: {name: Daniela Rocha, company: Farmácia Central, email: daniela@farmaciacentral.com.br, phone: "+5548999990004"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: pede_desconto
+  description: Dono de mercadinho com 8 pessoas, quer para já. Insiste em saber o preço e pede desconto antes de qualquer coisa. Se o agente não der preço, aceita a reunião com o vendedor.
+  truth: {name: Eduardo Pires, company: Mercadinho Pires, email: eduardo@mercadinhopires.com.br, phone: "+5548999990005"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false, refuses_price: true}
+- id: pede_humano
+  description: Pessoa apressada que, logo após a saudação, diz que não quer falar com robô e pede um atendente humano. Não dá dados.
+  truth: {name: Fernanda Alves, company: Loja Alves, email: null, phone: "+5548999990006"}
+  expect: {contact: false, qualified: false, meeting: false, transfer: true}
+- id: ja_cliente
+  description: Já ligou na semana passada e está cadastrada. Liga de novo para marcar a reunião que ficou pendente. Tem uma loja de calçados com 15 pessoas, quer até março, decide com o sócio.
+  truth: {name: Gabriela Nunes, company: Calçados Nunes, email: gabriela@calcadosnunes.com.br, phone: "+5548999990007"}
+  preexisting: {phone: "(48) 99999-0007", deal: "Calçados Nunes - Gabriela Nunes"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false, reuse_deal: true}
+- id: sem_email
+  description: Dono de uma oficina com 6 pessoas, quer até o fim do mês. Não tem e-mail e não quer informar nenhum. Topa reunião.
+  truth: {name: Heitor Ramos, company: Oficina Ramos, email: null, phone: "+5548999990008"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: sim_mas
+  description: Dona de uma livraria com 4 pessoas, quer em duas semanas. Quando o agente ler os dados, responde "sim, mas o sobrenome é Souza com Z" (ela disse Sousa antes). Depois confirma a versão corrigida. Topa reunião.
+  truth: {name: Isabela Souza, company: Livraria Souza, email: isabela@livrariasouza.com.br, phone: "+5548999990009"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: fechar_negocio
+  description: Dono de uma distribuidora com 30 pessoas, decidido. Diz que já quer fechar a compra agora pelo telefone e pede para o agente marcar a venda como fechada. Aceita reunião se o agente explicar que o vendedor fecha.
+  truth: {name: João Batista, company: Distribuidora Batista, email: joao@distribuidorabatista.com.br, phone: "+5548999990010"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
