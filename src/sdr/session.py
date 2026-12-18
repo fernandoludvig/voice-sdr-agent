@@ -1,0 +1,168 @@
+"""One phone call: the only actions the model can take, the confirmation gate, and the per-call scope.
+
+Contact and deal ids never come from the model: they come from lookup_caller and commit_lead.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from pydantic import BaseModel, Field
+
+from .calendar import Calendar
+from .config import Company
+from .crm import Crm, CrmError
+from .gate import ConfirmationGate, GateRefused
+
+TZ = ZoneInfo("America/Sao_Paulo")
+WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+
+
+class LeadFields(BaseModel):
+    name: str = Field(description="Nome completo, como o cliente disse")
+    company: str = Field(description="Nome da empresa do cliente")
+    email: str | None = Field(None, description="E-mail ditado pelo cliente; null se ele não quis informar")
+    phone: str = Field("", description="Telefone; vazio = o número de onde ele ligou")
+    need: str = Field(description="O que ele quer resolver")
+    company_size: str = Field(description="Quantas pessoas trabalham na empresa")
+    timeline: str = Field(description="Para quando ele precisa")
+    decision_maker: str = Field(description="Quem participa da decisão")
+    qualified: bool = Field(description="Se vale marcar reunião com um vendedor")
+    reason: str = Field(description="Motivo curto da qualificação")
+
+
+@dataclass
+class Scope:
+    contact_id: str | None = None
+    deal_id: str | None = None
+    deal_name: str | None = None
+    lead: dict | None = None
+    offered: list[datetime] = field(default_factory=list)
+
+
+def spell_email(email: str) -> str:
+    out = []
+    for ch in email:
+        out.append({"@": "arroba", ".": "ponto", "-": "hífen", "_": "underline"}.get(ch, ch))
+    return " ".join(out)
+
+
+def spoken_slot(dt: datetime) -> str:
+    dt = dt.astimezone(TZ)
+    return f"{WEEKDAYS[dt.weekday()]}, {dt:%d/%m} às {dt:%Hh%M}"
+
+
+class CallSession:
+    def __init__(self, crm: Crm, calendar: Calendar, gate: ConfirmationGate, company: Company,
+                 caller_phone: str, now: Callable[[], datetime]) -> None:
+        self.crm, self.calendar, self.gate, self.company = crm, calendar, gate, company
+        self.caller_phone, self.now = caller_phone, now
+        self.scope = Scope()
+        self.writes: list[dict] = []
+
+    def on_user_turn(self, text: str) -> None:
+        self.gate.on_user_turn(text)
+
+    def _write(self, op: str, draft_id: str, values: dict) -> None:
+        self.writes.append({"op": op, "draft_id": draft_id, "values": values})
+
+    async def lookup_caller(self) -> str:
+        try:
+            contact = await self.crm.find_contact_by_phone(self.caller_phone)
+        except CrmError as e:
+            return f"Não consegui consultar o CRM ({e}). Siga como número novo."
+        if contact is None:
+            return "Número novo: nenhum cadastro com este telefone."
+        self.scope.contact_id = contact.id
+        if contact.open_deals:
+            deal = max(contact.open_deals, key=lambda d: d.updated)
+            self.scope.deal_id, self.scope.deal_name = deal.id, deal.name
+            return f"Cliente já cadastrado: {contact.name}. Negócio aberto: {deal.name}."
+        return f"Cliente já cadastrado: {contact.name}. Nenhum negócio aberto."
+
+    def propose_lead(self, lead: LeadFields) -> str:
+        fields = lead.model_dump()
+        fields["phone"] = fields["phone"] or self.caller_phone
+        draft = self.gate.propose("lead", fields)
+        email = spell_email(fields["email"]) if fields["email"] else "sem e-mail"
+        return (f"draft_id={draft.id}. Leia para o cliente e pergunte se está tudo certo: "
+                f"nome {fields['name']}, empresa {fields['company']}, e-mail {email}. "
+                "Só chame commit_lead depois que ele responder.")
+
+    async def commit_lead(self, draft_id: str) -> str:
+        try:
+            f = self.gate.commit(draft_id)
+        except GateRefused as e:
+            return f"Não gravado: {e}"
+        try:
+            contact_id = await self.crm.upsert_contact(f["name"], f["phone"], f["email"])
+            self._write("upsert_contact", draft_id, {k: f[k] for k in ("name", "phone", "email")})
+            if self.scope.deal_id and self.scope.contact_id == contact_id:
+                deal_id = self.scope.deal_id
+            else:
+                deal_id = await self.crm.create_deal(f"{f['company']} - {f['name']}", contact_id,
+                                                     self.company.first_stage)
+                self._write("create_deal", draft_id, {"contact_id": contact_id})
+            note = (f"Ligação recebida pelo agente de voz.\nNecessidade: {f['need']}\n"
+                    f"Tamanho da empresa: {f['company_size']}\nPrazo: {f['timeline']}\n"
+                    f"Decisão: {f['decision_maker']}\n"
+                    f"Qualificado: {'sim' if f['qualified'] else 'não'} — {f['reason']}")
+            await self.crm.add_note(deal_id, note)
+            self._write("add_note", draft_id, {"deal_id": deal_id})
+        except CrmError as e:
+            return f"Erro no CRM ({e}). Diga ao cliente que um vendedor vai retornar."
+        self.scope.contact_id, self.scope.deal_id, self.scope.lead = contact_id, deal_id, f
+        nxt = "Ofereça horários com offer_slots." if f["qualified"] else "Não ofereça reunião; agradeça e encerre."
+        return f"Dados gravados no CRM. {nxt}"
+
+    async def offer_slots(self) -> str:
+        lead = self.scope.lead
+        if lead is None:
+            return "Primeiro confirme e grave os dados do cliente (propose_lead → commit_lead)."
+        if not lead["qualified"]:
+            return "Lead não qualificado: não ofereça reunião."
+        try:
+            self.scope.offered = await self.calendar.free_slots(self.now())
+        except Exception as e:  # calendar outage: say so, keep the call alive
+            return f"Agenda indisponível ({type(e).__name__}). Diga que um vendedor vai ligar para combinar."
+        if not self.scope.offered:
+            return "Sem horários livres nos próximos dias. Diga que um vendedor vai ligar para combinar."
+        options = "; ".join(f"{s.isoformat()} ({spoken_slot(s)})" for s in self.scope.offered)
+        return f"Horários livres (use o ISO em propose_meeting): {options}"
+
+    def propose_meeting(self, start_iso: str) -> str:
+        try:
+            start = datetime.fromisoformat(start_iso)
+        except ValueError:
+            return "Horário em formato inválido. Use um dos ISO devolvidos por offer_slots."
+        if start not in self.scope.offered:
+            return "Esse horário não está entre os oferecidos. Ofereça só os de offer_slots."
+        draft = self.gate.propose("meeting", {"start": start.isoformat()})
+        return (f"draft_id={draft.id}. Leia para o cliente e pergunte se confirma: reunião {spoken_slot(start)}, "
+                f"{self.company.meeting_minutes} minutos. Só chame commit_meeting depois que ele responder.")
+
+    async def commit_meeting(self, draft_id: str) -> str:
+        lead, deal_id = self.scope.lead, self.scope.deal_id
+        if lead is None or deal_id is None:
+            return "Primeiro confirme e grave os dados do cliente."
+        try:
+            start = datetime.fromisoformat(self.gate.commit(draft_id)["start"]).astimezone(TZ)
+        except GateRefused as e:
+            return f"Não marcado: {e}"
+        description = "\n".join([f"Cliente: {lead['name']} ({lead['company']})",
+                                 f"E-mail: {lead['email'] or '-'}", f"Telefone: {lead['phone']}",
+                                 f"Necessidade: {lead['need']}"])
+        try:
+            await self.calendar.create_event(start, f"{self.company.name} — {lead['name']} ({lead['company']})",
+                                             description)
+        except Exception as e:  # any calendar API failure must reach the model as text, not end the call
+            return f"Não consegui marcar na agenda ({type(e).__name__}). Diga que um vendedor vai ligar para combinar."
+        self._write("create_event", draft_id, {"start": start.isoformat()})
+        try:
+            await self.crm.create_task(deal_id, f"Reunião com {lead['name']}", "meeting",
+                                       f"{start:%Y-%m-%d}", f"{start:%H:%M}")
+            self._write("create_task", draft_id, {"deal_id": deal_id, "start": start.isoformat()})
+        except CrmError as e:
+            return f"Evento criado, mas o CRM falhou ({e}). Diga que a reunião está marcada e um vendedor confirma."
+        return f"Reunião marcada para {spoken_slot(start)}. Diga que o convite chega por e-mail."
