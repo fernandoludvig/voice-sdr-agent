@@ -1,0 +1,1 @@
+Created deal 'Acme - João' (id: deal7) in stage 'Novo lead' of pipeline 'Funil de Vendas'.

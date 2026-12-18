@@ -1,0 +1,1 @@
+Stage 'Novo leed' not found. Valid stages: Novo lead, Qualificado, Proposta, Fechamento.

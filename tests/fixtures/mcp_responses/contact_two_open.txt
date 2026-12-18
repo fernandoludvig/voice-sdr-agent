@@ -1,0 +1,10 @@
+# João Souza (id: contact1)
+Emails: joao@acme.com
+Phones: (48) 99999-0000
+Title: CEO
+Created: 2026-06-01 | Updated: 2026-07-01
+
+Deals (3):
+- Acme - antigo (id: deal1) | status: won | updated: 2026-01-10
+- Acme - estoque (id: deal2) | status: open | updated: 2026-11-05
+- Acme - filial (id: deal3) | status: open | updated: 2026-12-01
