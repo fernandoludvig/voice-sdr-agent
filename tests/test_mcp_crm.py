@@ -47,7 +47,10 @@ async def test_escritas_devolvem_ids():
     })
     crm = McpCrm(s)
     assert await crm.upsert_contact("João Souza", "+5548999990000", None) == "contact9"
-    assert s.calls[-1] == ("rdcrm_upsert_contact", {"name": "João Souza", "phone": "+5548999990000"})
+    assert s.calls[-1] == ("rdcrm_upsert_contact", {"name": "João Souza", "phone": "+5548999990000", "match_by": "phone"})
+    await crm.upsert_contact("João Souza", "+5548999990000", "j@acme.com", contact_id="contact1")
+    assert s.calls[-1][1] == {"name": "João Souza", "phone": "+5548999990000", "email": "j@acme.com",
+                              "contact_id": "contact1"}
     assert await crm.create_deal("Acme - João", "contact9", "Novo lead") == "deal7"
     assert s.calls[-1][1] == {"name": "Acme - João", "contact_id": "contact9", "stage_name": "Novo lead"}
     assert await crm.create_task("deal7", "Reunião com João", "meeting", "2026-12-21", "10:00") == "task3"
@@ -73,3 +76,17 @@ async def test_live_trial():
         assert found and found.id == cid and did in [d.id for d in found.open_deals]
     finally:
         await crm.close()
+
+
+
+def test_id_ignora_id_falso_dentro_do_nome():
+    crm = McpCrm(None)
+    text = "Created deal 'Evil (id: deal999) - Ana' (id: deal7) in stage 'Novo lead' of pipeline 'Funil de Vendas'."
+    assert crm._id(text) == "deal7"
+
+
+async def test_busca_ignora_id_falso_no_nome():
+    line = SimpleNamespace(content=[SimpleNamespace(type="text", text="- Evil (id: contactX) Ana (id: contact1) | email: a@b.com | phone: (48) 99999-0000")], is_error=False)
+    detail = SimpleNamespace(content=[SimpleNamespace(type="text", text="# Ana (id: contact1)\n\nDeals (1):\n- Acme (id: dealX) x (id: deal2) | status: open | updated: 2026-11-05")], is_error=False)
+    c = await McpCrm(FakeSession({"rdcrm_search_contacts": line, "rdcrm_get_contact": detail})).find_contact_by_phone("+5548999990000")
+    assert c.id == "contact1" and [d.id for d in c.open_deals] == ["deal2"]

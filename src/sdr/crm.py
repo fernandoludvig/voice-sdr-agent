@@ -26,7 +26,9 @@ class Contact:
 
 class Crm(Protocol):
     async def find_contact_by_phone(self, phone: str) -> Contact | None: ...
-    async def upsert_contact(self, name: str, phone: str, email: str | None) -> str: ...
+    async def upsert_contact(self, name: str, phone: str, email: str | None, contact_id: str | None = None) -> str:
+        """Updates `contact_id` when given; otherwise matches only by phone (never by email, which could be
+        someone else's) and creates the contact when the phone is new."""
     async def create_deal(self, name: str, contact_id: str, stage_name: str) -> str: ...
     async def add_note(self, deal_id: str, text: str) -> None: ...
     async def create_task(self, deal_id: str, subject: str, type: str, date: str, hour: str) -> str: ...
@@ -66,16 +68,11 @@ class FakeCrm:
                 return Contact(cid, c["name"], deals)
         return None
 
-    async def upsert_contact(self, name: str, phone: str, email: str | None) -> str:
-        self.calls.append(("upsert_contact", {"name": name, "phone": phone, "email": email}))
-        match = next(
-            (
-                cid
-                for cid, c in self.contacts.items()
-                if (email and c["email"] == email) or (not email and same_phone(c["phone"], phone))
-            ),
-            None,
-        )
+    async def upsert_contact(self, name: str, phone: str, email: str | None, contact_id: str | None = None) -> str:
+        self.calls.append(("upsert_contact", {"name": name, "phone": phone, "email": email, "contact_id": contact_id}))
+        if contact_id is not None and contact_id not in self.contacts:
+            raise CrmError(f"Contact {contact_id} not found.")
+        match = contact_id or next((cid for cid, c in self.contacts.items() if same_phone(c["phone"], phone)), None)
         cid = match or self._id("contact", self.contacts)
         self.contacts[cid] = {"name": name, "phone": phone, "email": email}
         return cid

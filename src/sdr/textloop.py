@@ -50,7 +50,8 @@ class TextAgent:
                 return SAFE_LINE
             self.messages.append({"role": "assistant", "content": resp.content})
             if resp.stop_reason != "tool_use":
-                return " ".join(b.text for b in resp.content if b.type == "text").strip() or SAFE_LINE
+                said = " ".join(b.text for b in resp.content if b.type == "text").strip() or SAFE_LINE
+                return self._spoken(said)
             results = []
             for block in (b for b in resp.content if b.type == "tool_use"):
                 if block.name == "transfer_to_human":
@@ -61,4 +62,13 @@ class TextAgent:
                     out = await run_tool(self.session, block.name, block.input)
                 results.append({"type": "tool_result", "tool_use_id": block.id, "content": out})
             self.messages.append({"role": "user", "content": results})
-        return "Só um instante, vou anotar aqui e um vendedor te retorna."
+        return self._spoken("Só um instante, vou anotar aqui e um vendedor te retorna.")
+
+    def _spoken(self, model_text: str) -> str:
+        """A turn that proposed a draft is spoken as the code's readback, so the caller confirms the real draft."""
+        readback = self.session.take_readback()
+        if readback is None:
+            return model_text
+        # Keep the history honest: the model sees what was actually said.
+        self.messages.append({"role": "user", "content": f"[o sistema leu para o cliente: {readback}]"})
+        return readback

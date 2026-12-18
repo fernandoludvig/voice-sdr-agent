@@ -13,7 +13,7 @@ from sdr.textloop import MAX_TOOL_CALLS_PER_TURN, TextAgent
 
 SP = ZoneInfo("America/Sao_Paulo")
 COMPANY = load_company(Path(__file__).parent.parent / "company.yaml")
-LEAD = dict(name="Ana Lima", company="Acme", email="ana@acme.com", phone="", need="estoque", company_size="12",
+LEAD = dict(name="Ana Lima", company="Acme", email="ana@acme.com", need="estoque", company_size="12",
             timeline="janeiro", decision_maker="ela", qualified=True, reason="dor clara")
 
 
@@ -85,7 +85,8 @@ async def test_proposta_e_confirmacao_em_dois_turnos():
         resp(text("Gravei aqui. Vamos marcar?")),
     ])
     await agent.opening()
-    assert "Está certo?" in await agent.reply("Sou a Ana, da Acme, ana@acme.com")
+    spoken = await agent.reply("Sou a Ana, da Acme, ana@acme.com")
+    assert "a n a arroba a c m e ponto c o m" in spoken  # a fala do turno é a leitura do código, não a do modelo
     assert crm.calls == []
     assert "Vamos marcar" in await agent.reply("sim")
     assert [c[0] for c in crm.calls] == ["upsert_contact", "create_deal", "add_note"]

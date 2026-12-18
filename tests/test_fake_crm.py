@@ -22,7 +22,22 @@ async def test_upsert_without_email_updates_same_phone():
     a = await crm.upsert_contact("Maria", "+5548988887777", None)
     b = await crm.upsert_contact("Maria Silva", "(48) 98888-7777", None)
     assert a == b
-    assert ("upsert_contact", {"name": "Maria Silva", "phone": "(48) 98888-7777", "email": None}) in crm.calls
+    assert ("upsert_contact", {"name": "Maria Silva", "phone": "(48) 98888-7777", "email": None,
+                               "contact_id": None}) in crm.calls
+
+
+async def test_upsert_por_id_atualiza_esse_contato():
+    crm = FakeCrm()
+    a = await crm.upsert_contact("Maria", "+5548988887777", None)
+    assert await crm.upsert_contact("Maria", "+5548988887777", "m@x.com", contact_id=a) == a
+    assert crm.contacts[a]["email"] == "m@x.com"
+
+
+async def test_upsert_sem_id_casa_so_por_telefone():
+    crm = FakeCrm()
+    a = await crm.upsert_contact("Maria", "+5548988887777", "m@x.com")
+    b = await crm.upsert_contact("Outro", "+5511911112222", "m@x.com")
+    assert a != b and crm.contacts[a]["name"] == "Maria"
 
 
 async def test_unknown_phone_returns_none():

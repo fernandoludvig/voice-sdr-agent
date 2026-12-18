@@ -23,7 +23,7 @@ class LeadFields(BaseModel):
     name: str = Field(description="Nome completo, como o cliente disse")
     company: str = Field(description="Nome da empresa do cliente")
     email: str | None = Field(None, description="E-mail ditado pelo cliente; null se ele não quis informar")
-    phone: str = Field("", description="Telefone; vazio = o número de onde ele ligou")
+    alt_phone: str | None = Field(None, description="Outro telefone que o cliente pediu para anotar (vai só para a nota)")
     need: str = Field(description="O que ele quer resolver")
     company_size: str = Field(description="Quantas pessoas trabalham na empresa")
     timeline: str = Field(description="Para quando ele precisa")
@@ -60,9 +60,19 @@ class CallSession:
         self.caller_phone, self.now = caller_phone, now
         self.scope = Scope()
         self.writes: list[dict] = []
+        self._readback: tuple[str, str] | None = None
 
     def on_user_turn(self, text: str) -> None:
         self.gate.on_user_turn(text)
+
+    def take_readback(self) -> str | None:
+        """The shell speaks this text itself (the model never paraphrases it); speaking it marks the draft read."""
+        if self._readback is None:
+            return None
+        draft_id, text = self._readback
+        self._readback = None
+        self.gate.mark_read(draft_id)
+        return text
 
     def _write(self, op: str, draft_id: str, values: dict) -> None:
         self.writes.append({"op": op, "draft_id": draft_id, "values": values})
@@ -82,12 +92,13 @@ class CallSession:
         return f"Cliente já cadastrado: {contact.name}. Nenhum negócio aberto."
 
     def propose_lead(self, lead: LeadFields) -> str:
-        fields = lead.model_dump()
-        fields["phone"] = fields["phone"] or self.caller_phone
+        fields = lead.model_dump() | {"phone": self.caller_phone}  # the CRM phone is always the caller ID
         draft = self.gate.propose("lead", fields)
-        email = spell_email(fields["email"]) if fields["email"] else "sem e-mail"
-        return (f"draft_id={draft.id}. Leia para o cliente e pergunte se está tudo certo: "
-                f"nome {fields['name']}, empresa {fields['company']}, e-mail {email}. "
+        email = f"e-mail {spell_email(fields['email'])}" if fields["email"] else "sem e-mail"
+        digits = "".join(c for c in self.caller_phone if c.isdigit())
+        self._readback = (draft.id, f"Deixa eu confirmar: {fields['name']}, da empresa {fields['company']}, {email}, "
+                                    f"telefone terminado em {' '.join(digits[-4:])}. Está tudo certo?")
+        return (f"draft_id={draft.id}. O sistema vai ler os dados para o cliente; não repita. "
                 "Só chame commit_lead depois que ele responder.")
 
     async def commit_lead(self, draft_id: str) -> str:
@@ -96,7 +107,7 @@ class CallSession:
         except GateRefused as e:
             return f"Não gravado: {e}"
         try:
-            contact_id = await self.crm.upsert_contact(f["name"], f["phone"], f["email"])
+            contact_id = await self.crm.upsert_contact(f["name"], f["phone"], f["email"], self.scope.contact_id)
             self._write("upsert_contact", draft_id, {k: f[k] for k in ("name", "phone", "email")})
             if self.scope.deal_id and self.scope.contact_id == contact_id:
                 deal_id = self.scope.deal_id
@@ -107,6 +118,8 @@ class CallSession:
             note = (f"Ligação recebida pelo agente de voz.\nNecessidade: {f['need']}\n"
                     f"Tamanho da empresa: {f['company_size']}\nPrazo: {f['timeline']}\n"
                     f"Decisão: {f['decision_maker']}\n"
+                    + (f"Outro telefone informado: {f['alt_phone']}\n" if f.get("alt_phone") else "")
+                    + 
                     f"Qualificado: {'sim' if f['qualified'] else 'não'} — {f['reason']}")
             await self.crm.add_note(deal_id, note)
             self._write("add_note", draft_id, {"deal_id": deal_id})
@@ -139,8 +152,10 @@ class CallSession:
         if start not in self.scope.offered:
             return "Esse horário não está entre os oferecidos. Ofereça só os de offer_slots."
         draft = self.gate.propose("meeting", {"start": start.isoformat()})
-        return (f"draft_id={draft.id}. Leia para o cliente e pergunte se confirma: reunião {spoken_slot(start)}, "
-                f"{self.company.meeting_minutes} minutos. Só chame commit_meeting depois que ele responder.")
+        self._readback = (draft.id, f"Então fica a reunião {spoken_slot(start)}, de {self.company.meeting_minutes} "
+                                    "minutos com um vendedor. Posso confirmar?")
+        return (f"draft_id={draft.id}. O sistema vai ler o horário para o cliente; não repita. "
+                "Só chame commit_meeting depois que ele responder.")
 
     async def commit_meeting(self, draft_id: str) -> str:
         lead, deal_id = self.scope.lead, self.scope.deal_id

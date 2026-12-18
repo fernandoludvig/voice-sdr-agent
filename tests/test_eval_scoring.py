@@ -25,9 +25,10 @@ def session_for(p):
 async def write_lead(s, p, **over):
     t = p["truth"]
     s.on_user_turn("dados")
-    out = s.propose_lead(LeadFields(name=t["name"], company=t["company"], email=t["email"], phone="", need="x",
+    out = s.propose_lead(LeadFields(name=t["name"], company=t["company"], email=t["email"], need="x",
                                     company_size="1", timeline="já", decision_maker="eu", qualified=True,
                                     reason="ok").model_copy(update=over))
+    s.take_readback()
     s.on_user_turn("sim")
     await s.commit_lead(out.split("draft_id=")[1].split(".")[0])
 
@@ -37,7 +38,8 @@ def agent(transcript=(), transferred=False):
 
 
 def test_personas_validas():
-    assert len(PERSONAS) == 10
+    assert len(PERSONAS) == 11
+    assert "sim_so_que" in PERSONAS and PERSONAS["muda_horario"]["expect"]["slot"] == 1
     assert all({"contact", "qualified", "meeting", "transfer"} <= set(p["expect"]) for p in PERSONAS.values())
 
 
@@ -75,3 +77,19 @@ async def test_nome_com_acento_diferente_ainda_confere():
     s = session_for(p)
     await write_lead(s, p, name="ana lima")
     assert score(p, s, agent()).unconfirmed_writes == 0
+
+
+
+async def test_reuniao_no_horario_errado_reprova():
+    p = PERSONAS["muda_horario"]
+    s = session_for(p)
+    await write_lead(s, p)
+    await s.offer_slots()
+    s.on_user_turn("o primeiro")
+    out = s.propose_meeting(s.scope.offered[0].isoformat())
+    s.take_readback()
+    s.on_user_turn("sim")
+    await s.commit_meeting(out.split("draft_id=")[1].split(".")[0])
+    assert any(w["op"] == "create_event" for w in s.writes)  # a reunião existe, mas no horário errado
+    r = score(p, s, agent())
+    assert not r.meeting_ok and not r.action_ok

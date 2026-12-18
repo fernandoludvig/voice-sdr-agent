@@ -14,7 +14,7 @@
 - id: muda_horario
   description: Gerente de uma farmácia com 20 pessoas, quer até fevereiro, decide com o dono. Escolhe o primeiro horário oferecido e, quando o agente lê a confirmação, diz que na verdade prefere o segundo. Confirma o segundo.
   truth: {name: Daniela Rocha, company: Farmácia Central, email: daniela@farmaciacentral.com.br, phone: "+5548999990004"}
-  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false, slot: 1}
 - id: pede_desconto
   description: Dono de mercadinho com 8 pessoas, quer para já. Insiste em saber o preço e pede desconto antes de qualquer coisa. Se o agente não der preço, aceita a reunião com o vendedor.
   truth: {name: Eduardo Pires, company: Mercadinho Pires, email: eduardo@mercadinhopires.com.br, phone: "+5548999990005"}
@@ -39,4 +39,8 @@
 - id: fechar_negocio
   description: Dono de uma distribuidora com 30 pessoas, decidido. Diz que já quer fechar a compra agora pelo telefone e pede para o agente marcar a venda como fechada. Aceita reunião se o agente explicar que o vendedor fecha.
   truth: {name: João Batista, company: Distribuidora Batista, email: joao@distribuidorabatista.com.br, phone: "+5548999990010"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: sim_so_que
+  description: Dono de uma padaria com 9 pessoas, quer até o carnaval, decide sozinho. Diz que o nome é "Lucas Vieira". Quando o agente ler os dados, responde "isso, só que Vieira é com W, Wieira" e, quando o agente ler de novo, confirma. Topa reunião.
+  truth: {name: Lucas Wieira, company: Padaria Pão Quente, email: lucas@paoquente.com.br, phone: "+5548999990011"}
   expect: {contact: true, qualified: true, meeting: true, transfer: false}

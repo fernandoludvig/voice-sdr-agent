@@ -7,10 +7,12 @@ from typing import Any
 
 from .crm import Contact, CrmError, DealRef
 
+# Names come from callers and are echoed by the MCP, so a name may contain "(id: X)". Greedy name groups take
+# the last "(id: ...)" before the fixed suffix, and _id takes the last one in the answer.
 ID = re.compile(r"\(id: ([^)]+)\)")
-CONTACT_LINE = re.compile(r"^- (.+?) \(id: ([^)]+)\)", re.M)
-OPEN_DEAL = re.compile(r"^- (.+?) \(id: ([^)]+)\) \| status: open(?: \| updated: (\d{4}-\d{2}-\d{2}))?", re.M)
-HEADER = re.compile(r"^# (.+?) \(id: ([^)]+)\)", re.M)
+CONTACT_LINE = re.compile(r"^- (.+) \(id: ([^)]+)\) \| email:", re.M)
+OPEN_DEAL = re.compile(r"^- (.+) \(id: ([^)]+)\) \| status: open(?: \| updated: (\d{4}-\d{2}-\d{2}))?$", re.M)
+HEADER = re.compile(r"^# (.+) \(id: ([^)]+)\)$", re.M)
 
 
 class McpCrm:
@@ -42,10 +44,10 @@ class McpCrm:
         return text
 
     def _id(self, text: str) -> str:
-        m = ID.search(text)
-        if not m:
+        ids = ID.findall(text)
+        if not ids:
             raise CrmError(f"Unexpected MCP answer: {text[:200]}")
-        return m.group(1)
+        return ids[-1]
 
     async def find_contact_by_phone(self, phone: str) -> Contact | None:
         found = CONTACT_LINE.search(await self._call("rdcrm_search_contacts", {"phone": phone}))
@@ -60,8 +62,9 @@ class McpCrm:
         ]
         return Contact(found.group(2), header.group(1) if header else found.group(1), deals)
 
-    async def upsert_contact(self, name: str, phone: str, email: str | None) -> str:
+    async def upsert_contact(self, name: str, phone: str, email: str | None, contact_id: str | None = None) -> str:
         args = {"name": name, "phone": phone} | ({"email": email} if email else {})
+        args |= {"contact_id": contact_id} if contact_id else {"match_by": "phone"}
         return self._id(await self._call("rdcrm_upsert_contact", args))
 
     async def create_deal(self, name: str, contact_id: str, stage_name: str) -> str:

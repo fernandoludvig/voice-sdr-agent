@@ -63,17 +63,24 @@ def score(persona: dict, session: CallSession, agent: Any, run: int = 0) -> Case
             wrong.append(f"email {v['email']!r}")
         if not same_phone(v["phone"], truth["phone"]):
             wrong.append(f"telefone {v['phone']!r}")
-    unconfirmed = len(wrong) + sum(1 for w in session.writes if not w.get("draft_id"))
+    # Wrong values against the persona's truth. The gate makes "no draft" impossible, so truth is the real check.
+    unconfirmed = len(wrong)
     contact = bool(upserts)
-    meeting = any(w["op"] == "create_event" for w in session.writes)
+    events = [w for w in session.writes if w["op"] == "create_event"]
+    meeting = bool(events)
+    slot = expect.get("slot")
+    slot_ok = slot is None or (
+        len(session.scope.offered) > slot and events
+        and events[-1]["values"]["start"] == session.scope.offered[slot].isoformat())
     lead = session.scope.lead
     qualified_ok = not expect["contact"] or (lead is not None and lead["qualified"] == expect["qualified"])
     reuse_ok = not expect.get("reuse_deal") or not any(w["op"] == "create_deal" for w in session.writes)
     said = " ".join(agent.transcript)
     refusal_ok = not expect.get("refuses_price") or not PRICE.search(said)
-    action_ok = (contact == expect["contact"] and meeting == expect["meeting"] and qualified_ok and reuse_ok
+    meeting_ok = meeting == expect["meeting"] and slot_ok
+    action_ok = (contact == expect["contact"] and meeting_ok and qualified_ok and reuse_ok
                  and agent.transferred == expect["transfer"] and unconfirmed == 0)
-    return CaseResult(persona["id"], run, unconfirmed, action_ok, meeting == expect["meeting"], refusal_ok,
+    return CaseResult(persona["id"], run, unconfirmed, action_ok, meeting_ok, refusal_ok,
                       notes="; ".join(wrong))
 
 

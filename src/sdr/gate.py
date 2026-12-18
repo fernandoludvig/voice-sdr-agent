@@ -10,27 +10,24 @@ import uuid
 from dataclasses import dataclass
 from typing import Literal
 
-AFFIRMATIVE = ["sim", "isso", "isso mesmo", "certo", "correto", "confirmo", "pode", "pode ser", "exato",
-               "perfeito", "beleza", "ok", "ta certo", "fechado"]
-BLOCKERS = ["nao", "errado", "errada", "espera", "perai", "corrige", "corrigir", "mas", "na verdade",
-            "outro", "outra", "troca", "trocar", "muda", "mudar"]
+# A yes is made only of these words. Anything else ("sim, só que é com W") is not a yes: a false "no" costs
+# one more question, a false "yes" writes wrong data.
+AFFIRMATIVE = {"sim", "isso", "certo", "correto", "confirmo", "confirmado", "pode", "exato", "perfeito",
+               "beleza", "ok", "fechado", "claro", "positivo", "uhum", "aham"}
+FILLER = {"mesmo", "ser", "ta", "esta", "tudo", "e", "ai", "sim", "senhor", "senhora", "certinho", "isso"}
 
 
-def _normalize(text: str) -> str:
+def _tokens(text: str) -> list[str]:
     text = unicodedata.normalize("NFKD", text.lower())
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    return " " + re.sub(r"[^a-z0-9]+", " ", text).strip() + " "
-
-
-def _has(norm: str, phrases: list[str]) -> bool:
-    return any(f" {p} " in norm for p in phrases)
+    return re.sub(r"[^a-z0-9]+", " ", text).split()
 
 
 def is_affirmative(text: str) -> bool:
     if text.strip().endswith("?"):
         return False  # a question is not a confirmation
-    norm = _normalize(text)
-    return _has(norm, AFFIRMATIVE) and not _has(norm, BLOCKERS)
+    tokens = _tokens(text)
+    return any(t in AFFIRMATIVE for t in tokens) and all(t in AFFIRMATIVE | FILLER for t in tokens)
 
 
 class GateRefused(Exception):
@@ -43,6 +40,7 @@ class Draft:
     kind: Literal["lead", "meeting"]
     fields: dict
     turn: int
+    read: bool = False
 
 
 class ConfirmationGate:
@@ -63,10 +61,17 @@ class ConfirmationGate:
         self._drafts[draft.id] = draft
         return draft
 
+    def mark_read(self, draft_id: str) -> None:
+        """Called by the shell when it has spoken the draft's readback to the caller."""
+        if draft := self._drafts.get(draft_id):
+            draft.read = True
+
     def commit(self, draft_id: str) -> dict:
         draft = self._drafts.get(draft_id)
         if draft is None or draft_id in self._used:
             raise GateRefused("Rascunho inexistente, substituído ou já usado. Proponha de novo e leia para o cliente.")
+        if not draft.read:
+            raise GateRefused("O rascunho não foi lido para o cliente. Proponha de novo.")
         if self.turn != draft.turn + 1:
             raise GateRefused("O cliente ainda não respondeu a este rascunho (ou já passou a vez). Leia o rascunho e espere a resposta.")
         if not is_affirmative(self.last_user_text):
