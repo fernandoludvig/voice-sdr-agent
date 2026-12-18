@@ -8,6 +8,8 @@ dependencies = [
   "pyyaml>=6",
   "anthropic>=0.40",
   "mcp>=1.9",
+  "google-api-python-client>=2.204.1",
+  "google-auth>=2.63.7",
 ]
 
 [dependency-groups]
