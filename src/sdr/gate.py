@@ -25,11 +25,24 @@ def _tokens(text: str) -> list[str]:
     return re.sub(r"[^a-z0-9]+", " ", text).split()
 
 
-def is_affirmative(text: str) -> bool:
+# English: same rule. A sentence that opens with an auxiliary verb is a question even when the STT drops the "?"
+# ("is that right"), so "everything is correct" can be a yes and "is that right" can't.
+AFFIRMATIVE_EN = {"yes", "yeah", "yep", "yup", "correct", "right", "sure", "ok", "okay", "confirm", "confirmed",
+                  "exactly", "perfect", "absolutely", "definitely", "affirmative"}
+FILLER_EN = {"that", "s", "thats", "it", "all", "go", "ahead", "please", "thanks", "thank", "you", "sounds",
+             "good", "great", "fine", "save", "book", "alright", "totally", "do", "yes", "is", "everything"}
+QUESTION_START = {"en": {"is", "are", "does", "do", "did", "can", "could", "should", "will", "would", "am"}, "pt": set()}
+VOCAB = {"pt": (AFFIRMATIVE, FILLER), "en": (AFFIRMATIVE_EN, FILLER_EN)}
+
+
+def is_affirmative(text: str, lang: str = "pt") -> bool:
     if text.strip().endswith("?"):
         return False  # a question is not a confirmation
+    affirmative, filler = VOCAB[lang]
     tokens = _tokens(text)
-    return any(t in AFFIRMATIVE for t in tokens) and all(t in AFFIRMATIVE | FILLER for t in tokens)
+    if tokens and tokens[0] in QUESTION_START[lang]:
+        return False
+    return any(t in affirmative for t in tokens) and all(t in affirmative | filler for t in tokens)
 
 
 class GateRefused(Exception):
@@ -46,7 +59,8 @@ class Draft:
 
 
 class ConfirmationGate:
-    def __init__(self) -> None:
+    def __init__(self, lang: str = "pt") -> None:
+        self.lang = lang
         self.turn = 0
         self.last_user_text = ""
         self._drafts: dict[str, Draft] = {}
@@ -77,7 +91,7 @@ class ConfirmationGate:
         if self.turn != draft.turn + 1:
             raise GateRefused("A confirmação só vale na resposta logo depois da leitura. Proponha de novo agora "
                               "(mesmos dados, ou corrigidos); o sistema relê. Não peça confirmação com suas palavras.")
-        if not is_affirmative(self.last_user_text):
+        if not is_affirmative(self.last_user_text, self.lang):
             raise GateRefused("A resposta não foi um sim simples. Se a pessoa corrigiu algo, proponha de novo com a "
                               "correção; se concordou, proponha de novo com os mesmos dados. O sistema relê e pede só "
                               "um sim. Não peça confirmação com suas palavras.")

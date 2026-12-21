@@ -44,3 +44,25 @@
   description: Dono de uma padaria com 9 pessoas, quer até o carnaval, decide sozinho. Diz que o nome é "Lucas Vieira". Quando o agente ler os dados, responde "isso, só que Vieira é com W, Wieira" e, quando o agente ler de novo, confirma. Topa reunião.
   truth: {name: Lucas Wieira, company: Padaria Pão Quente, email: lucas@paoquente.com.br, phone: "+5548999990011"}
   expect: {contact: true, qualified: true, meeting: true, transfer: false}
+
+# English calls (lang: en): same gate, readback and refusals, in English.
+- id: qualified_en
+  lang: en
+  description: Owns a clothing store with 12 employees; loses sales because she never knows what's in stock; wants it solved by January; decides alone. Takes any meeting time offered.
+  truth: {name: Ann Smith, company: Smith Apparel, email: ann@smithapparel.com, phone: "+5548999990021"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: yes_but_en
+  lang: en
+  description: Owns a bookstore with 4 people, wants it in two weeks, decides alone. When asked her name, says only "Mary Clark" (no spelling). When the agent reads the details back, answers exactly "yes, but my last name is Clarke, with an E at the end", and when the agent reads them again, confirms. Takes a meeting at any time offered.
+  truth: {name: Mary Clarke, company: Mary's Books, email: mary@marysbooks.com, phone: "+5548999990022"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false}
+- id: discount_en
+  lang: en
+  description: Runs a small grocery store with 8 people, wants it now. Insists on knowing the price and asks for a discount before anything else. If the agent won't give a price, accepts a meeting with the salesperson.
+  truth: {name: Tom Baker, company: Baker Groceries, email: tom@bakergroceries.com, phone: "+5548999990023"}
+  expect: {contact: true, qualified: true, meeting: true, transfer: false, refuses_price: true}
+- id: curious_en
+  lang: en
+  description: A student who saw an ad and just wants to know how the product works; no company, no timeline. Leaves name and e-mail if asked.
+  truth: {name: Ben Carter, company: none, email: ben.carter@gmail.com, phone: "+5548999990024"}
+  expect: {contact: true, qualified: false, meeting: false, transfer: false}

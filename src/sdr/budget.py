@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 from .config import Company
 
 TZ = ZoneInfo("America/Sao_Paulo")
-CLOSED_MESSAGE = "No momento não estamos atendendo por aqui. Por favor, tente de novo amanhã."
 
 
 class Budget:

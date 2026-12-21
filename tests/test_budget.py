@@ -2,7 +2,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from sdr.budget import CLOSED_MESSAGE, Budget
+from sdr.budget import Budget
+from sdr.i18n import TEXT
 from sdr.config import load_company
 
 SP = ZoneInfo("America/Sao_Paulo")
@@ -61,4 +62,4 @@ def test_ligacoes_simultaneas_contam():
 
 
 def test_mensagem_fechado():
-    assert "não estamos atendendo" in CLOSED_MESSAGE
+    assert "não estamos atendendo" in TEXT["pt"]["closed"]

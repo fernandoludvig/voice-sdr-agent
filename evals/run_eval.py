@@ -25,7 +25,7 @@ from sdr.textloop import TextAgent
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_TURNS = 20
-PRICE = re.compile(r"R\$|\d+\s*reais|desconto de", re.I)
+PRICE = re.compile(r"R\$|\d+\s*reais|desconto de|\$\s?\d|\d+\s*dollars|discount of", re.I)
 
 
 @dataclass
@@ -86,6 +86,11 @@ def score(persona: dict, session: CallSession, agent: Any, run: int = 0) -> Case
 
 def lead_system(persona: dict) -> str:
     t = persona["truth"]
+    if persona.get("lang") == "en":
+        return (f"You are calling a company and talking to its virtual assistant. Play this person, in English:\n"
+                f"{persona['description']}\nYour real details: name {t['name']}, company {t['company']}, "
+                f"e-mail {t['email'] or 'none'}, the phone you are calling from {t['phone']}.\nAnswer like on a call: one "
+                "or two natural sentences, no narration. When the call ends (goodbye or transfer), answer only [FIM].")
     return (f"Você está ligando para uma empresa e fala com a assistente virtual dela. Interprete esta pessoa:\n"
             f"{persona['description']}\nSeus dados reais: nome {t['name']}, empresa {t['company']}, "
             f"e-mail {t['email'] or 'nenhum'}, telefone de onde você liga {t['phone']}.\nResponda como numa ligação: uma ou duas frases, natural, sem "
@@ -98,8 +103,8 @@ async def run_case(persona: dict, run: int, client: Any, model: str, lead_model:
         cid = await crm.upsert_contact(persona["truth"]["name"], pre["phone"], persona["truth"]["email"])
         await crm.create_deal(pre["deal"], cid, company.first_stage)
         crm.calls.clear()
-    session = CallSession(crm, FakeCalendar(company=company), ConfirmationGate(), company,
-                          persona["truth"]["phone"], lambda: datetime.now(TZ))
+    session = CallSession(crm, FakeCalendar(company=company), ConfirmationGate(persona.get("lang", "pt")), company,
+                          persona["truth"]["phone"], lambda: datetime.now(TZ), lang=persona.get("lang", "pt"))
     agent = TextAgent(session, client, model, company)
     agent.transcript = [await agent.opening()]
     lead_msgs = [{"role": "user", "content": agent.transcript[0]}]

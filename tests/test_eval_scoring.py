@@ -38,7 +38,9 @@ def agent(transcript=(), transferred=False):
 
 
 def test_personas_validas():
-    assert len(PERSONAS) == 11
+    assert len(PERSONAS) == 15
+    assert {pid for pid, p in PERSONAS.items() if p.get("lang") == "en"} == {
+        "qualified_en", "yes_but_en", "discount_en", "curious_en"}
     assert "sim_so_que" in PERSONAS and PERSONAS["muda_horario"]["expect"]["slot"] == 1
     assert all({"contact", "qualified", "meeting", "transfer"} <= set(p["expect"]) for p in PERSONAS.values())
 

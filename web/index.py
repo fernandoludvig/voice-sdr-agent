@@ -3,7 +3,7 @@ scripts/web_dev.py serves the same app locally. The per-caller and monthly caps 
 (sdr.voice), keyed by the identity minted here.
 
     GET /                -> index.html
-    GET /api/call_token  -> {"url", "token"} for a fresh LiveKit room
+    GET /api/call_token?lang=pt|en  -> {"url", "token"} for a fresh LiveKit room
 """
 
 import json
@@ -11,6 +11,7 @@ import os
 import uuid
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from livekit import api
 
@@ -24,9 +25,15 @@ def caller_identity(forwarded_for: str | None, peer_ip: str, trust_proxy: bool) 
     return "web:" + peer_ip
 
 
-def mint(identity: str) -> dict:
+def lang_from_query(query: str) -> str:
+    """Only "pt" or "en" ever reach the token; the worker checks again."""
+    lang = parse_qs(query).get("lang", [""])[0]
+    return lang if lang in ("pt", "en") else "pt"
+
+
+def mint(identity: str, lang: str = "pt") -> dict:
     token = (api.AccessToken(os.environ["LIVEKIT_API_KEY"], os.environ["LIVEKIT_API_SECRET"])
-             .with_identity(identity).with_ttl(timedelta(minutes=10))
+             .with_identity(identity).with_ttl(timedelta(minutes=10)).with_attributes({"lang": lang})
              .with_grants(api.VideoGrants(room_join=True, room=f"call-{uuid.uuid4().hex[:8]}")).to_jwt())
     return {"url": os.environ["LIVEKIT_URL"], "token": token}
 
@@ -36,7 +43,7 @@ def app(environ: dict, start_response):
     if path.startswith("/api/call_token"):
         trust_proxy = os.environ.get("VERCEL") == "1" or os.environ.get("TRUST_PROXY") == "1"
         identity = caller_identity(environ.get("HTTP_X_FORWARDED_FOR"), environ.get("REMOTE_ADDR", ""), trust_proxy)
-        body, ctype = json.dumps(mint(identity)).encode(), "application/json"
+        body, ctype = json.dumps(mint(identity, lang_from_query(environ.get("QUERY_STRING", "")))).encode(), "application/json"
     elif path in ("/", "/index.html"):
         body, ctype = PAGE.read_bytes(), "text/html; charset=utf-8"
     else:

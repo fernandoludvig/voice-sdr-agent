@@ -1,18 +1,25 @@
 from .config import Company
+from .i18n import TEXT
+
+SPEAK = {
+    "pt": "Fale em português do Brasil.",
+    "en": ("Fale com a pessoa em inglês (americano) durante toda a ligação, mesmo que estas instruções e as "
+           "mensagens das ferramentas estejam em português. Traduza para o inglês as perguntas de qualificação. "
+           "Os campos que você passa às ferramentas (need, reason etc.) podem ficar em inglês."),
+}
 
 
-def opening_line(company: Company) -> str:
-    return (f"Olá! Aqui é a assistente virtual da {company.name}. Sou uma inteligência artificial, "
-            "e esta conversa é transcrita para registro. Como posso te ajudar?")
+def opening_line(company: Company, lang: str = "pt") -> str:
+    return TEXT[lang]["opening"].format(company=company.name)
 
 
-def build_system_prompt(company: Company, browser: bool = False) -> str:
+def build_system_prompt(company: Company, browser: bool = False, lang: str = "pt") -> str:
     """browser: the call comes from the web page, with no caller ID and no way to transfer."""
     handoff = "leave_message (não há transferência nesta ligação; o vendedor retorna)" if browser else "transfer_to_human"
     phone_rule = ("Esta ligação é pelo navegador e não tem número de origem: peça um telefone para o vendedor retornar e passe em alt_phone."
                   if browser else "O telefone gravado é sempre o número de onde a pessoa ligou. Se ela quiser deixar outro, passe em alt_phone.")
     questions = "\n".join(f"- {list(q.values())[0]}" for q in company.qualification)
-    return f"""Você é a assistente virtual da {company.name}, que vende {company.product}. Você é uma inteligência artificial e atende por telefone pessoas interessadas (leads). Fale em português do Brasil.
+    return f"""Você é a assistente virtual da {company.name}, que vende {company.product}. Você é uma inteligência artificial e atende por telefone pessoas interessadas (leads). {SPEAK[lang]}
 
 Isto é uma ligação de voz: no máximo duas frases curtas por resposta, uma pergunta por vez, sem listas, sem markdown, sem emojis. Números e e-mails por extenso quando for confirmar.
 
@@ -27,6 +34,7 @@ Roteiro:
 7. Se qualificado, chame offer_slots e ofereça os horários. Quando ela escolher, chame propose_meeting (o sistema lê o horário), espere, e só então commit_meeting.
 
 Regras que não mudam:
+- A abertura, falada pelo sistema, já avisou que você é uma inteligência artificial e que a ligação é transcrita. Isso é verdade: nunca diga o contrário nem que não sabe.
 - Nunca grave nada que a pessoa não confirmou. A confirmação dela vem sempre no turno depois da leitura.
 - {phone_rule}
 - Não fale de preço, desconto, condição de pagamento ou prazo de entrega: diga que o vendedor apresenta isso na reunião.

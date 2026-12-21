@@ -14,9 +14,13 @@ from .calendar import Calendar
 from .config import Company
 from .crm import Crm, CrmError
 from .gate import ConfirmationGate, GateRefused
+from .i18n import TEXT
 
 TZ = ZoneInfo("America/Sao_Paulo")
 WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+WEEKDAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+             "November", "December"]
 
 
 class LeadFields(BaseModel):
@@ -41,23 +45,24 @@ class Scope:
     offered: list[datetime] = field(default_factory=list)
 
 
-def spell_email(email: str) -> str:
-    out = []
-    for ch in email:
-        out.append({"@": "arroba", ".": "ponto", "-": "hífen", "_": "underline"}.get(ch, ch))
-    return " ".join(out)
+def spell_email(email: str, lang: str = "pt") -> str:
+    words = TEXT[lang]["email_words"]
+    return " ".join(words.get(ch, ch) for ch in email)
 
 
-def spoken_slot(dt: datetime) -> str:
+def spoken_slot(dt: datetime, lang: str = "pt") -> str:
     dt = dt.astimezone(TZ)
+    if lang == "en":  # written out by hand: strftime's %A/%B follow the process locale
+        hour = f"{dt.hour % 12 or 12}:{dt:%M} {'AM' if dt.hour < 12 else 'PM'}"
+        return f"{WEEKDAYS_EN[dt.weekday()]}, {MONTHS_EN[dt.month - 1]} {dt.day} at {hour}"
     return f"{WEEKDAYS[dt.weekday()]}, {dt:%d/%m} às {dt:%Hh%M}"
 
 
 class CallSession:
     def __init__(self, crm: Crm, calendar: Calendar, gate: ConfirmationGate, company: Company,
-                 caller_phone: str | None, now: Callable[[], datetime]) -> None:
-        """caller_phone is the caller ID; None for a browser call, which has none."""
-        self.crm, self.calendar, self.gate, self.company = crm, calendar, gate, company
+                 caller_phone: str | None, now: Callable[[], datetime], lang: str = "pt") -> None:
+        """caller_phone is the caller ID; None for a browser call, which has none. lang: what the caller hears."""
+        self.crm, self.calendar, self.gate, self.company, self.lang = crm, calendar, gate, company, lang
         self.caller_phone, self.now = caller_phone, now
         self.scope = Scope()
         self.writes: list[dict] = []
@@ -96,19 +101,20 @@ class CallSession:
         return f"Cliente já cadastrado: {contact.name}. Nenhum negócio aberto."
 
     def propose_lead(self, lead: LeadFields) -> str:
+        t = TEXT[self.lang]
         if self.caller_phone:  # the CRM phone is always the caller ID; another number only goes to the note
             phone = self.caller_phone
-            spoken_phone = f"telefone terminado em {' '.join(''.join(filter(str.isdigit, phone))[-4:])}"
+            spoken_phone = t["phone_last4"].format(digits=" ".join("".join(filter(str.isdigit, phone))[-4:]))
         else:  # browser call: no caller ID, so the dictated number, read back digit by digit and confirmed
             phone = lead.alt_phone
-            spoken_phone = f"telefone {' '.join(filter(str.isdigit, phone))}" if phone else "sem telefone"
+            spoken_phone = t["phone"].format(digits=" ".join(filter(str.isdigit, phone))) if phone else t["no_phone"]
         fields = lead.model_dump() | {"phone": phone}
         if not self.caller_phone:
             fields["alt_phone"] = None  # it became the main phone
         draft = self.gate.propose("lead", fields)
-        email = f"e-mail {spell_email(fields['email'])}" if fields["email"] else "sem e-mail"
-        self._readback = (draft.id, f"Deixa eu confirmar: {fields['name']}, da empresa {fields['company']}, {email}, "
-                                    f"{spoken_phone}. Se estiver tudo certo, responda só sim; se não, me diga o que corrigir.")
+        email = t["email"].format(spelled=spell_email(fields["email"], self.lang)) if fields["email"] else t["no_email"]
+        self._readback = (draft.id, t["confirm_lead"].format(name=fields["name"], company=fields["company"],
+                                                             email=email, phone=spoken_phone))
         return (f"draft_id={draft.id}. O sistema vai ler os dados para o cliente; não repita. "
                 "Só chame commit_lead depois que ele responder.")
 
@@ -176,8 +182,8 @@ class CallSession:
         if start not in self.scope.offered:
             return "Esse horário não está entre os oferecidos. Ofereça só os de offer_slots."
         draft = self.gate.propose("meeting", {"start": start.isoformat()})
-        self._readback = (draft.id, f"Então fica a reunião {spoken_slot(start)}, de {self.company.meeting_minutes} "
-                                    "minutos com um vendedor. Posso confirmar? Responda só sim ou não.")
+        self._readback = (draft.id, TEXT[self.lang]["confirm_meeting"].format(
+            slot=spoken_slot(start, self.lang), minutes=self.company.meeting_minutes))
         return (f"draft_id={draft.id}. O sistema vai ler o horário para o cliente; não repita. "
                 "Só chame commit_meeting depois que ele responder.")
 

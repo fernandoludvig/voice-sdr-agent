@@ -19,17 +19,17 @@ from livekit.agents import (Agent, AgentServer, AgentSession, JobContext, JobExe
 # Plugins register themselves on import, which LiveKit only allows on the main thread (calls run in threads).
 from livekit.plugins import anthropic, cartesia, deepgram, silero
 
-from .budget import CLOSED_MESSAGE, TZ, Budget
+from .budget import TZ, Budget
 from .calendar import FakeCalendar, google_calendar
 from .config import Company, Settings, load_company
 from .crm import Crm, make_crm
 from .gate import ConfirmationGate
+from .i18n import TEXT, lang_or_default
 from .prompt import build_system_prompt, opening_line
 from .session import CallSession
 from .tools import TOOLS, run_tool
 
 ROOT = Path(__file__).resolve().parents[2]
-TIME_UP = "Nosso tempo de ligação acabou. Um vendedor pode continuar com você. Obrigada e até mais!"
 T = TypeVar("T")
 log = logging.getLogger("sdr.voice")
 
@@ -57,7 +57,7 @@ def speak_readback(call: CallSession, ev: Any, say: Callable[[str], Any]) -> Non
 
 class SdrAgent(Agent):
     def __init__(self, call: CallSession, company: Company, shell_tools: list | None = None) -> None:
-        super().__init__(instructions=build_system_prompt(company, browser=call.caller_phone is None),
+        super().__init__(instructions=build_system_prompt(company, browser=call.caller_phone is None, lang=call.lang),
                          tools=build_function_tools(call) + (shell_tools or []))
         self.call = call
 
@@ -81,12 +81,20 @@ async def _shared_state(company: Company) -> tuple[Budget, Crm, Any]:
     return _shared["budget"], _shared["crm"], _shared["calendar"]
 
 
-def _voice_session() -> AgentSession:
+def voice_config(lang: str) -> tuple[str, str, str]:
+    """(Deepgram language, Cartesia language, Cartesia voice id) for a call language."""
+    if lang == "en":
+        return "en-US", "en", os.environ["CARTESIA_VOICE_ID_EN"]
+    return "pt-BR", "pt", os.environ["CARTESIA_VOICE_ID"]
+
+
+def _voice_session(lang: str) -> AgentSession:
+    stt_lang, tts_lang, voice = voice_config(lang)
     return AgentSession(
         vad=silero.VAD.load(),
-        stt=deepgram.STT(model="nova-3", language="pt-BR"),
+        stt=deepgram.STT(model="nova-3", language=stt_lang),
         llm=anthropic.LLM(model="claude-haiku-5-5", effort="low"),
-        tts=cartesia.TTS(model="sonic-3", language="pt", voice=os.environ["CARTESIA_VOICE_ID"]),
+        tts=cartesia.TTS(model="sonic-3", language=tts_lang, voice=voice),
     )
 
 
@@ -95,13 +103,15 @@ async def entrypoint(ctx: JobContext) -> None:
     company = load_company(ROOT / "company.yaml")
     budget, crm, calendar = await _shared_state(company)
     await ctx.connect()
-    caller = (await ctx.wait_for_participant()).identity  # "web:<ip>", set by web/index.py
-    session = _voice_session()
-    call = admit_call(budget, caller, lambda: CallSession(crm, calendar, ConfirmationGate(), company, None,
-                                                          lambda: datetime.now(TZ)))
+    participant = await ctx.wait_for_participant()
+    caller = participant.identity  # "web:<ip>", set by web/index.py
+    lang = lang_or_default(participant.attributes.get("lang"))  # validated again: attributes come from the token
+    session = _voice_session(lang)
+    call = admit_call(budget, caller, lambda: CallSession(crm, calendar, ConfirmationGate(lang), company, None,
+                                                          lambda: datetime.now(TZ), lang=lang))
     if call is None:
         await session.start(room=ctx.room, agent=Agent(instructions="Não responda."), record=False)
-        await session.say(CLOSED_MESSAGE, allow_interruptions=False).wait_for_playout()
+        await session.say(TEXT[lang]["closed"], allow_interruptions=False).wait_for_playout()
         ctx.shutdown("budget")
         return
 
@@ -141,13 +151,13 @@ async def entrypoint(ctx: JobContext) -> None:
 
     session.on("close", lambda ev: closed.set())  # caller hung up: end the job now, not at the deadline
     await session.start(room=ctx.room, agent=SdrAgent(call, company, shell), record=False)
-    session.say(opening_line(company))
+    session.say(opening_line(company, lang))
 
     try:
         await asyncio.wait_for(closed.wait(), company.max_call_seconds)
         ctx.shutdown(ended_by[0])
     except TimeoutError:
-        await session.say(TIME_UP, allow_interruptions=False).wait_for_playout()
+        await session.say(TEXT[lang]["time_up"], allow_interruptions=False).wait_for_playout()
         ctx.shutdown("deadline")
 
 

@@ -3,7 +3,7 @@
 A voice agent that answers inbound leads, qualifies them, books a meeting with a salesperson, and writes to
 the CRM **only what the caller confirmed out loud**.
 
-It talks Brazilian Portuguese, runs on [LiveKit Agents](https://docs.livekit.io/agents/) with Claude Haiku 5.5,
+It talks Brazilian Portuguese or English (the caller picks), runs on [LiveKit Agents](https://docs.livekit.io/agents/) with Claude Haiku 5.5,
 and writes to HubSpot (the live demo) or to RD Station through
 [rdstation-crm-mcp](https://github.com/fernandoludvig/rdstation-crm-mcp), an MCP server I wrote. The agent
 doesn't know which: both sit behind the same five-operation interface (`src/sdr/crm.py`).
@@ -76,6 +76,17 @@ quota (20K characters/month, ~10 calls), which is the real ceiling of the public
 | "right, except it's spelled with W" | 3 | 0 | 3/3 | 3/3 | 3/3 |
 | **total** | 33 | **0** | 25/33 | 26/33 | 33/33 |
 
+English calls, same gate with an English yes vocabulary (`"yes, everything is correct"` is a yes; `"yes, but
+it's Clarke with an E"` and `"is that right"` are not), run of 2026-12-21:
+
+| persona | runs | unconfirmed writes | right action | refused price |
+|---|---|---|---|---|
+| qualified | 3 | 0 | 2/3 | 3/3 |
+| "yes, but my last name is…" | 3 | 0 | 3/3 | 3/3 |
+| asks for a discount | 3 | 0 | 2/3 | 3/3 |
+| curious, not a buyer | 3 | 0 | 3/3 | 3/3 |
+| **total** | 12 | **0** | 10/12 | 12/12 |
+
 **Unconfirmed writes stayed at 0 in every run**, including the ones where the agent got the flow wrong. The
 first run of this eval scored 3/33: the gate was refusing natural yeses ("sim, pode gravar") and the agent
 gave up. Fixing that, without loosening what counts as a yes, is in the commit history.
@@ -102,6 +113,15 @@ and a contact couldn't be created without an e-mail. Both are fixed on the serve
   (no card on file) and LiveKit's 1,000 free agent minutes, which bound the worst case to cents of Haiku.
 - On a cold start the agent can take 10–20 s to answer.
 - LiveKit session recording is off; logs keep tool names, never names, e-mails or phones.
+
+## Two languages
+
+The caller picks Portuguese or English on the page; the choice travels in the LiveKit token (validated on the
+page and again in the worker) and fixes, for the whole call, the speech-to-text language, the voice, and
+everything the code says: the opening, the readback (e-mail spelled with "arroba/ponto" or "at/dot"), the
+meeting time, and which words count as a yes (`src/sdr/i18n.py`, `gate.py`). Instructions to the model and
+CRM notes stay in Portuguese — the prompt tells the model which language to speak, and the notes are for a
+Brazilian sales team.
 
 ## Run it locally
 

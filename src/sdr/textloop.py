@@ -3,12 +3,12 @@
 from typing import Any
 
 from .config import Company
+from .i18n import TEXT
 from .prompt import build_system_prompt, opening_line
 from .session import CallSession
 from .tools import TOOLS, run_tool
 
 MAX_TOOL_CALLS_PER_TURN = 6
-SAFE_LINE = "Desculpe, não consegui seguir com isso. Um vendedor vai te retornar em breve."
 SHELL_TOOLS = {
     "transfer_to_human": "Passa a ligação para uma pessoa do time de vendas.",
     "end_call": "Encerra a ligação depois da despedida.",
@@ -26,14 +26,14 @@ def tool_definitions() -> list[dict]:
 class TextAgent:
     def __init__(self, session: CallSession, client: Any, model: str, company: Company) -> None:
         self.session, self.client, self.model, self.company = session, client, model, company
-        self.system = build_system_prompt(company)
+        self.system = build_system_prompt(company, lang=session.lang)
         self.tools = tool_definitions()
         self.messages: list[dict] = []
         self.ended = False
         self.transferred = False
 
     async def opening(self) -> str:
-        line = opening_line(self.company)
+        line = opening_line(self.company, self.session.lang)
         # The API needs a user turn first; the call itself is that turn.
         self.messages += [{"role": "user", "content": "[ligação atendida]"}, {"role": "assistant", "content": line}]
         return line
@@ -47,7 +47,7 @@ class TextAgent:
                 messages=self.messages, output_config={"effort": "low"},
             )
             if resp.stop_reason == "refusal":
-                return SAFE_LINE
+                return TEXT[self.session.lang]["safe_line"]
             if resp.stop_reason != "tool_use":
                 said = " ".join(b.text for b in resp.content if b.type == "text").strip()
                 if not said:  # seen after commit_meeting: the model ends the turn silent; ask once more
@@ -66,7 +66,7 @@ class TextAgent:
                     out = await run_tool(self.session, block.name, block.input)
                 results.append({"type": "tool_result", "tool_use_id": block.id, "content": out})
             self.messages.append({"role": "user", "content": results})
-        return self._spoken("Só um instante, vou anotar aqui e um vendedor te retorna.")
+        return self._spoken(TEXT[self.session.lang]["hold_on"])
 
     def _spoken(self, model_text: str) -> str:
         """A turn that proposed a draft is spoken as the code's readback, so the caller confirms the real draft."""
