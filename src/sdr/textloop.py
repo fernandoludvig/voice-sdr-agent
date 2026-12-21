@@ -48,10 +48,14 @@ class TextAgent:
             )
             if resp.stop_reason == "refusal":
                 return SAFE_LINE
-            self.messages.append({"role": "assistant", "content": resp.content})
             if resp.stop_reason != "tool_use":
-                said = " ".join(b.text for b in resp.content if b.type == "text").strip() or SAFE_LINE
+                said = " ".join(b.text for b in resp.content if b.type == "text").strip()
+                if not said:  # seen after commit_meeting: the model ends the turn silent; ask once more
+                    self.messages.append({"role": "user", "content": "[diga ao cliente, em uma frase, o que aconteceu]"})
+                    continue
+                self.messages.append({"role": "assistant", "content": resp.content})
                 return self._spoken(said)
+            self.messages.append({"role": "assistant", "content": resp.content})
             results = []
             for block in (b for b in resp.content if b.type == "tool_use"):
                 if block.name == "transfer_to_human":

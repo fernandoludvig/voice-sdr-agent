@@ -6,7 +6,10 @@ FIELDS = {"name": "Fernando", "email": "f@acme.com"}
 
 
 @pytest.mark.parametrize("text", ["sim", "Sim, pode.", "isso mesmo", "tá certo", "pode ser", "Confirmo!", "ok", "exato",
-                                  "sim, está tudo certo", "isso aí", "pode sim", "é isso"])
+                                  "sim, está tudo certo", "isso aí", "pode sim", "é isso",
+                                  # heard in the simulated-lead eval, refused before
+                                  "Sim, pode gravar.", "Sim, está tudo certo. Pode gravar, obrigada.",
+                                  "pode marcar", "pode seguir", "isso, obrigado"])
 def test_afirmativos(text):
     assert is_affirmative(text)
 
@@ -16,7 +19,8 @@ def test_afirmativos(text):
     ["não", "não, o e-mail é outro", "sim, mas o sobrenome é com W", "espera", "na verdade é quinta",
      "hmm", "", "errado", "pode trocar o horário?",
      "sim, o sobrenome é com W", "isso, só que é com W", "pode, coloca com W", "ok, porém o nome é Wagner",
-     "certo, faltou o W", "sim, menos o e-mail", "pode ser às 11 então"],
+     "certo, faltou o W", "sim, menos o e-mail", "pode ser às 11 então",
+     "pode gravar com o outro e-mail", "pode marcar na quinta", "obrigada"],
 )
 def test_nao_afirmativos(text):
     assert not is_affirmative(text)

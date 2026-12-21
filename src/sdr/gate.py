@@ -14,7 +14,9 @@ from typing import Literal
 # one more question, a false "yes" writes wrong data.
 AFFIRMATIVE = {"sim", "isso", "certo", "correto", "confirmo", "confirmado", "pode", "exato", "perfeito",
                "beleza", "ok", "fechado", "claro", "positivo", "uhum", "aham"}
-FILLER = {"mesmo", "ser", "ta", "esta", "tudo", "e", "ai", "sim", "senhor", "senhora", "certinho", "isso"}
+FILLER = {"mesmo", "ser", "ta", "esta", "tudo", "e", "ai", "sim", "senhor", "senhora", "certinho", "isso",
+          # consent verbs and thanks: "pode gravar, obrigada" is a yes; alone they are not
+          "gravar", "marcar", "seguir", "salvar", "registrar", "obrigado", "obrigada"}
 
 
 def _tokens(text: str) -> list[str]:

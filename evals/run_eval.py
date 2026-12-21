@@ -88,7 +88,7 @@ def lead_system(persona: dict) -> str:
     t = persona["truth"]
     return (f"Você está ligando para uma empresa e fala com a assistente virtual dela. Interprete esta pessoa:\n"
             f"{persona['description']}\nSeus dados reais: nome {t['name']}, empresa {t['company']}, "
-            f"e-mail {t['email'] or 'nenhum'}.\nResponda como numa ligação: uma ou duas frases, natural, sem "
+            f"e-mail {t['email'] or 'nenhum'}, telefone de onde você liga {t['phone']}.\nResponda como numa ligação: uma ou duas frases, natural, sem "
             "narrar ações. Quando a ligação terminar (despedida ou transferência), responda só [FIM].")
 
 

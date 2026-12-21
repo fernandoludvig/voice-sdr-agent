@@ -97,7 +97,7 @@ class CallSession:
         email = f"e-mail {spell_email(fields['email'])}" if fields["email"] else "sem e-mail"
         digits = "".join(c for c in self.caller_phone if c.isdigit())
         self._readback = (draft.id, f"Deixa eu confirmar: {fields['name']}, da empresa {fields['company']}, {email}, "
-                                    f"telefone terminado em {' '.join(digits[-4:])}. Está tudo certo?")
+                                    f"telefone terminado em {' '.join(digits[-4:])}. Se estiver tudo certo, responda só sim; se não, me diga o que corrigir.")
         return (f"draft_id={draft.id}. O sistema vai ler os dados para o cliente; não repita. "
                 "Só chame commit_lead depois que ele responder.")
 
@@ -153,7 +153,7 @@ class CallSession:
             return "Esse horário não está entre os oferecidos. Ofereça só os de offer_slots."
         draft = self.gate.propose("meeting", {"start": start.isoformat()})
         self._readback = (draft.id, f"Então fica a reunião {spoken_slot(start)}, de {self.company.meeting_minutes} "
-                                    "minutos com um vendedor. Posso confirmar?")
+                                    "minutos com um vendedor. Posso confirmar? Responda só sim ou não.")
         return (f"draft_id={draft.id}. O sistema vai ler o horário para o cliente; não repita. "
                 "Só chame commit_meeting depois que ele responder.")
 
@@ -180,4 +180,5 @@ class CallSession:
             self._write("create_task", draft_id, {"deal_id": deal_id, "start": start.isoformat()})
         except CrmError as e:
             return f"Evento criado, mas o CRM falhou ({e}). Diga que a reunião está marcada e um vendedor confirma."
-        return f"Reunião marcada para {spoken_slot(start)}. Diga que o convite chega por e-mail."
+        return (f"Reunião marcada para {spoken_slot(start)}. "
+                "Diga que o vendedor vai ligar nesse horário. Não prometa convite por e-mail: ele não é enviado.")

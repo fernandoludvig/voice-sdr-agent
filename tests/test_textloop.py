@@ -114,6 +114,13 @@ async def test_transferencia_e_fim_marcam_flags():
     assert agent.transferred and not agent.ended
 
 
+async def test_resposta_vazia_pede_de_novo_sem_guardar_turno_vazio():
+    agent, _, client = make([resp(), resp(text("Pronto, está marcado."))])
+    await agent.opening()
+    assert await agent.reply("sim") == "Pronto, está marcado."
+    assert all(m["content"] for m in client.requests[-1]["messages"])  # API rejects empty assistant turns
+
+
 async def test_recusa_do_modelo_vira_fala_segura():
     agent, _, _ = make([resp(stop="refusal")])
     await agent.opening()
