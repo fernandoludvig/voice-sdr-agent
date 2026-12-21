@@ -114,6 +114,7 @@ uv run python scripts/web_dev.py        # call page on http://localhost:8765
 
 - **Worker:** LiveKit Cloud (`lk agent create`, then `lk agent deploy`), built from the `Dockerfile`.
   LiveKit injects its own URL and keys; the other secrets go in with `--secrets-file`.
+- **Live demo:** https://voice-sdr-agent.vercel.app — worker `us-east` on LiveKit Cloud.
 - **Page + token endpoint:** Vercel, project root `web/`: `index.py` is a small WSGI app serving
   `index.html` and `/api/call_token`, with `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` set.
 
