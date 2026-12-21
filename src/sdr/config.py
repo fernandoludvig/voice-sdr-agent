@@ -30,6 +30,7 @@ def load_company(path: str | Path) -> Company:
 
 @dataclass(frozen=True)
 class Settings:
+    hubspot_token: str = ""
     rd_token: str = ""
     rd_mcp_url: str = "http://127.0.0.1:8080/mcp"
     transfer_number: str = ""
@@ -41,6 +42,7 @@ class Settings:
     def from_env(cls) -> "Settings":
         env = os.environ.get
         return cls(
+            hubspot_token=env("HUBSPOT_TOKEN", ""),
             rd_token=env("RDSTATION_CRM_TOKEN", ""),
             rd_mcp_url=env("RD_MCP_URL", cls.rd_mcp_url),
             transfer_number=env("TRANSFER_NUMBER", ""),

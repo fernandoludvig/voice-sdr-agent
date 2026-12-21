@@ -103,6 +103,11 @@ class FakeCrm:
 
 
 async def make_crm(settings: Settings) -> Crm:
+    """HubSpot when HUBSPOT_TOKEN is set, RD Station via MCP when RDSTATION_CRM_TOKEN is, else the in-memory fake."""
+    if settings.hubspot_token:
+        from .hubspot_crm import HubSpotCrm
+
+        return HubSpotCrm.connect(settings.hubspot_token)
     if not settings.rd_token:
         return FakeCrm()
     from .mcp_crm import McpCrm
