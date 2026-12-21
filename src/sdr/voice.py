@@ -95,7 +95,7 @@ async def entrypoint(ctx: JobContext) -> None:
     company = load_company(ROOT / "company.yaml")
     budget, crm, calendar = await _shared_state(company)
     await ctx.connect()
-    caller = (await ctx.wait_for_participant()).identity  # "web:<ip>", set by web/api/call_token.py
+    caller = (await ctx.wait_for_participant()).identity  # "web:<ip>", set by web/index.py
     session = _voice_session()
     call = admit_call(budget, caller, lambda: CallSession(crm, calendar, ConfirmationGate(), company, None,
                                                           lambda: datetime.now(TZ)))

@@ -34,7 +34,7 @@ agent never quotes prices or closes deals.
 ```
 browser ──WebRTC──► LiveKit Cloud room ◄── worker (src/sdr/voice.py)
    ▲                                          │  Deepgram nova-3 (pt-BR)  → speech to text
-   │ /api/call_token (Vercel function)        │  Claude Haiku 5.5         → turn + tool calls
+   │ /api/call_token (Vercel, web/index.py)   │  Claude Haiku 5.5         → turn + tool calls
    │ identity = caller IP                     │  Cartesia sonic-3 (pt)    → text to speech
                                               ▼
                                CallSession + ConfirmationGate (src/sdr/session.py, gate.py)
@@ -114,8 +114,8 @@ uv run python scripts/web_dev.py        # call page on http://localhost:8765
 
 - **Worker:** LiveKit Cloud (`lk agent create`, then `lk agent deploy`), built from the `Dockerfile`.
   LiveKit injects its own URL and keys; the other secrets go in with `--secrets-file`.
-- **Page + token endpoint:** Vercel, project root `web/` (`index.html` + the Python function
-  `api/call_token.py`), with `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` set.
+- **Page + token endpoint:** Vercel, project root `web/`: `index.py` is a small WSGI app serving
+  `index.html` and `/api/call_token`, with `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` set.
 
 ## Layout
 
@@ -127,5 +127,5 @@ src/sdr/voice.py     LiveKit shell: speaks the readback, feeds the gate, caps, h
 src/sdr/textloop.py  the same agent as text, for the CLI and the eval
 src/sdr/budget.py    per-caller, dollar and TTS caps
 evals/               simulated-lead eval
-web/                 call page and token function
+web/                 call page and token endpoint (one WSGI app)
 ```

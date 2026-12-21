@@ -115,7 +115,7 @@ async def test_recado_so_anota_em_lead_confirmado_e_com_texto_fixo():
 
 def test_identidade_usa_o_ip_que_o_proxy_viu_e_nao_o_que_o_cliente_inventou():
     import importlib.util
-    spec = importlib.util.spec_from_file_location("call_token", Path(__file__).parent.parent / "web" / "api" / "call_token.py")
+    spec = importlib.util.spec_from_file_location("web_index", Path(__file__).parent.parent / "web" / "index.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.caller_identity("6.6.6.6, 1.2.3.4", "10.0.0.1", trust_proxy=True) == "web:1.2.3.4"
