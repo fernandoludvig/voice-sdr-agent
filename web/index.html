@@ -1,85 +1,1086 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tally — voice agent demo</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5; color: #1a1a1a; }
-  button { font-size: 1.15rem; padding: .8rem 1.6rem; border-radius: .5rem; border: 0; background: #1d4ed8; color: #fff; cursor: pointer; }
-  button[disabled] { opacity: .6; cursor: default; }
-  button.on { background: #b91c1c; }
-  .langs { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
-  .langs button { font-size: .95rem; padding: .4rem .9rem; background: #e5e7eb; color: #1a1a1a; }
-  .langs button[aria-pressed="true"] { background: #1a1a1a; color: #fff; }
-  #status { margin-top: 1rem; color: #444; min-height: 1.5em; }
-  .note { font-size: .9rem; color: #555; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tally — voice agent demo</title>
+  <meta name="description" content="Talk to Tally's AI voice SDR assistant in Portuguese or English — a live browser call demo.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c5e4b'/%3E%3Cpath d='M9 9v14M14 9v14M19 9v14M23.5 9.5l-15 13' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: hsl(40, 24%, 95%);
+      --bg-wash: hsl(38, 42%, 90%);
+      --surface: hsl(0, 0%, 100%);
+      --surface-subtle: hsl(40, 20%, 97%);
+      --surface-stage: hsl(40, 22%, 95.5%);
+
+      --ink-primary: hsl(24, 12%, 11%);
+      --ink-secondary: hsl(25, 7%, 36%);
+      --ink-muted: hsl(25, 7%, 42%);
+
+      --border-subtle: hsla(24, 12%, 11%, 0.08);
+      --border-strong: hsla(24, 12%, 11%, 0.14);
+
+      --brand: hsl(163, 54%, 24%);
+      --brand-hover: hsl(163, 58%, 19%);
+      --brand-soft: hsla(163, 54%, 24%, 0.09);
+      --brand-ring: hsla(163, 54%, 24%, 0.22);
+
+      --amber: hsl(35, 82%, 48%);
+      --amber-soft: hsla(35, 82%, 48%, 0.14);
+
+      --danger: hsl(4, 72%, 44%);
+      --danger-hover: hsl(4, 76%, 37%);
+      --danger-soft: hsla(4, 72%, 44%, 0.10);
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+
+      --shadow-card:
+        0 1px 2px hsla(24, 20%, 10%, 0.04),
+        0 12px 32px -8px hsla(24, 20%, 10%, 0.07),
+        0 28px 60px -20px hsla(24, 20%, 10%, 0.06);
+      --shadow-btn:
+        0 1px 2px hsla(163, 60%, 10%, 0.18),
+        0 6px 16px -4px hsla(163, 60%, 15%, 0.28);
+      --shadow-btn-danger:
+        0 1px 2px hsla(4, 70%, 20%, 0.18),
+        0 6px 16px -4px hsla(4, 70%, 30%, 0.26);
+
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      scrollbar-gutter: stable;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      font-family: var(--font-sans);
+      color: var(--ink-primary);
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(ellipse 75% 55% at 50% -10%, var(--bg-wash) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 45% at 90% 100%, hsla(163, 40%, 88%, 0.45) 0%, transparent 65%);
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
+    }
+
+    /* Top bar */
+    .topbar {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 1.25rem 1.25rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.625rem;
+      color: var(--ink-primary);
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, 0.2), 0 2px 6px hsla(163, 54%, 20%, 0.2);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 600;
+      font-size: 0.98rem;
+      letter-spacing: -0.015em;
+    }
+
+    /* Segmented Language Switcher */
+    .langs {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: hsla(24, 14%, 15%, 0.06);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+
+    .langs button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding: 0.34rem 0.78rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition:
+        background-color 0.2s var(--ease-out),
+        color 0.2s var(--ease-out),
+        box-shadow 0.2s var(--ease-out),
+        opacity 0.2s var(--ease-out);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .langs button:hover:not([disabled]):not([aria-pressed="true"]) {
+      color: var(--ink-primary);
+    }
+
+    .langs button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 3px hsla(24, 20%, 10%, 0.10), 0 1px 1px hsla(24, 20%, 10%, 0.05);
+    }
+
+    .langs button:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .langs button[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Main container */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.2rem 1.25rem 1.4rem;
+    }
+
+    .call-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 1.6rem 2rem 1.2rem;
+    }
+
+    h1 {
+      margin: 0 0 0.65rem;
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: clamp(1.65rem, 4vw, 2.05rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--ink-secondary);
+      line-height: 1.58;
+    }
+
+    .lead strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    /* Interactive Voice Stage */
+    .voice-stage {
+      margin: 0 2rem;
+      padding: 1.35rem 1.5rem 1.3rem;
+      background: var(--surface-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transition: background-color 0.35s var(--ease-out), border-color 0.35s var(--ease-out);
+    }
+
+    .voice-stage[data-state="connected"] {
+      background: hsl(160, 24%, 96%);
+      border-color: hsla(163, 54%, 24%, 0.16);
+    }
+
+    .voice-stage[data-state="error"] {
+      background: hsl(4, 30%, 97%);
+      border-color: hsla(4, 72%, 44%, 0.16);
+    }
+
+    /* Acoustic Orb */
+    .orb-wrap {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid hsla(24, 12%, 11%, 0.08);
+      transform: scale(1);
+      opacity: 0.7;
+      transition: transform 0.4s var(--ease-out), border-color 0.4s var(--ease-out), opacity 0.4s var(--ease-out);
+    }
+
+    .orb-ring-outer {
+      inset: -12px;
+      opacity: 0.38;
+    }
+
+    .orb-core {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 4px 14px hsla(24, 20%, 10%, 0.07);
+      display: grid;
+      place-items: center;
+      color: var(--brand);
+      transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out), transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+    }
+
+    .voice-stage[data-state="connecting"] .orb-core {
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    .voice-stage[data-state="connecting"] .orb-ring {
+      border-color: var(--brand-ring);
+      animation: pulse-ring 1.8s var(--ease-out) infinite;
+    }
+
+    .voice-stage[data-state="connecting"] .orb-ring-outer {
+      animation-delay: 0.45s;
+    }
+
+    .voice-stage[data-state="connected"] .orb-core {
+      background: var(--brand);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 8px 24px hsla(163, 54%, 24%, 0.28);
+    }
+
+    .voice-stage[data-state="connected"] .orb-ring {
+      border-color: hsla(163, 54%, 24%, 0.26);
+    }
+
+    .voice-stage[data-state="error"] .orb-core {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: hsla(4, 72%, 44%, 0.18);
+    }
+
+    /* Equalizer bars inside orb when connected */
+    .eq-bars {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 26px;
+    }
+
+    .voice-stage[data-state="connected"] .orb-icon {
+      display: none;
+    }
+
+    .voice-stage[data-state="connected"] .eq-bars {
+      display: flex;
+    }
+
+    .eq-bar {
+      width: 3.5px;
+      height: 6px;
+      border-radius: 99px;
+      background: currentColor;
+      transition: height 90ms linear;
+    }
+
+    @keyframes pulse-ring {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.75;
+      }
+      70% {
+        transform: scale(1.16);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.16);
+        opacity: 0;
+      }
+    }
+
+    /* Status & Timer */
+    .status-line {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+      min-height: 1.5em;
+    }
+
+    .voice-stage[data-state="idle"] .status-line {
+      color: var(--ink-secondary);
+      font-weight: 400;
+    }
+
+    .voice-stage[data-state="error"] .status-line {
+      color: var(--danger);
+    }
+
+    .substatus {
+      margin: 0.2rem 0 0;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      min-height: 1.25em;
+    }
+
+    .timer-row {
+      margin-top: 0.8rem;
+      width: 100%;
+      max-width: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      transition: opacity 0.3s var(--ease-out), max-height 0.3s var(--ease-out), margin-top 0.3s var(--ease-out);
+    }
+
+    .voice-stage[data-state="connected"] .timer-row {
+      opacity: 1;
+      max-height: 48px;
+    }
+
+    .voice-stage:not([data-state="connected"]) .timer-row {
+      margin-top: 0;
+    }
+
+    .timer-text {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 99px;
+      background: hsla(163, 54%, 24%, 0.14);
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: var(--brand);
+      transition: width 1s linear, background-color 0.3s ease;
+    }
+
+    .timer-fill.warn {
+      background: var(--amber);
+    }
+
+    /* Controls */
+    .controls {
+      margin-top: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding: 0.8rem 1.55rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      transition:
+        background-color 0.2s var(--ease-out),
+        color 0.2s var(--ease-out),
+        transform 0.15s var(--ease-out),
+        box-shadow 0.2s var(--ease-out),
+        border-color 0.2s var(--ease-out),
+        opacity 0.2s var(--ease-out);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 3px;
+    }
+
+    .btn:active:not([disabled]) {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn[disabled] {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: var(--shadow-btn);
+      min-width: 196px;
+    }
+
+    .btn-primary:hover:not([disabled]) {
+      background: var(--brand-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary.on {
+      background: var(--danger);
+      box-shadow: var(--shadow-btn-danger);
+      min-width: 148px;
+    }
+
+    .btn-primary.on:hover:not([disabled]) {
+      background: var(--danger-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      padding: 0.78rem 1.25rem;
+      box-shadow: 0 1px 2px hsla(24, 20%, 10%, 0.04);
+    }
+
+    .btn-secondary:hover:not([disabled]) {
+      background: var(--surface-subtle);
+      border-color: hsla(24, 12%, 11%, 0.22);
+    }
+
+    .btn-secondary[aria-pressed="true"] {
+      background: var(--amber-soft);
+      color: hsl(30, 75%, 30%);
+      border-color: hsla(35, 82%, 48%, 0.35);
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Info / Notes section */
+    .card-notes {
+      margin-top: 1.3rem;
+      padding: 1.15rem 2rem 1.4rem;
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .notes-title {
+      margin: 0 0 0.7rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .notes-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .notes-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      font-size: 0.87rem;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    .note-icon {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      color: var(--brand);
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .notes-list strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .page-footer {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 1.25rem 1.25rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 520px) {
+      .topbar {
+        padding-top: 1.1rem;
+      }
+
+      main {
+        padding: 1.1rem 1rem 1.5rem;
+        align-items: flex-start;
+      }
+
+      .card-header {
+        padding: 1.45rem 1.35rem 1.15rem;
+      }
+
+      .voice-stage {
+        margin: 0 1.35rem;
+        padding: 1.35rem 1.1rem 1.25rem;
+      }
+
+      .card-notes {
+        padding: 1.15rem 1.35rem 1.4rem;
+      }
+
+      .controls {
+        flex-direction: column-reverse;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
 </head>
 <body>
-<div class="langs" role="group" aria-label="Idioma / Language">
-  <button type="button" data-lang="pt" aria-pressed="true">Português</button>
-  <button type="button" data-lang="en" aria-pressed="false">English</button>
-</div>
-<h1 data-t="title"></h1>
-<p data-t="intro"></p>
-<p class="note" data-t="note"></p>
-<button id="call"></button>
-<p id="status" role="status" aria-live="polite"></p>
-<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.js"></script>
-<script>
-  const T = {
-    pt: {
-      title: "Fale com a assistente da Tally",
-      intro: "A Tally é uma empresa fictícia. Quem atende é uma <strong>inteligência artificial</strong>, e a conversa é transcrita.",
-      note: "Os dados que você confirmar vão para um CRM de demonstração (HubSpot) e podem ser vistos por quem mantém esta demo. Use dados de teste: nome, e-mail e telefone inventados funcionam. Cada ligação dura no máximo 5 minutos. Se a assistente estiver parada, ela pode levar até 20 segundos para atender.",
-      call: "Ligar", hangup: "Desligar", connecting: "Conectando…", connected: "Conectado. Pode falar.",
-      ended: "Ligação encerrada.", failed: "Não foi possível ligar: ",
-    },
-    en: {
-      title: "Talk to Tally's assistant",
-      intro: "Tally is a fictional company. The assistant is an <strong>artificial intelligence</strong>, and the call is transcribed.",
-      note: "Whatever you confirm goes to a demo CRM (HubSpot) that the person running this demo can see. Use test data: a made-up name, e-mail and phone work. Calls last at most 5 minutes. If the assistant is idle, it can take up to 20 seconds to pick up.",
-      call: "Call", hangup: "Hang up", connecting: "Connecting…", connected: "Connected. Go ahead and talk.",
-      ended: "Call ended.", failed: "Couldn't place the call: ",
-    },
-  };
-  const btn = document.getElementById("call"), status = document.getElementById("status");
-  let room = null, lang = navigator.language.startsWith("pt") ? "pt" : "en";
+  <header class="topbar">
+    <div class="brand" aria-label="Tally">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+          <path d="M5 5v14"></path>
+          <path d="M10 5v14"></path>
+          <path d="M15 5v14"></path>
+          <path d="M19.5 6 4.5 18"></path>
+        </svg>
+      </span>
+      <span class="brand-name">Tally</span>
+    </div>
 
-  function render() {
-    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.querySelectorAll("[data-t]").forEach((el) => { el.innerHTML = T[lang][el.dataset.t]; });
-    document.querySelectorAll("[data-lang]").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
-      b.disabled = room !== null;  // the language is fixed for the whole call
-    });
-    btn.textContent = room ? T[lang].hangup : T[lang].call;
-  }
-  document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { lang = b.dataset.lang; render(); });
+    <div class="langs" role="group" aria-label="Idioma / Language">
+      <button type="button" id="lang-pt" data-lang="pt" aria-pressed="true">Português</button>
+      <button type="button" id="lang-en" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
 
-  function reset(msg) { room = null; btn.classList.remove("on"); btn.disabled = false; render(); status.textContent = msg; }
-  btn.onclick = async () => {
-    if (room) { btn.disabled = true; await room.disconnect(); return; }
-    btn.disabled = true; status.textContent = T[lang].connecting;
-    try {
-      const { url, token } = await (await fetch("/api/call_token?lang=" + lang)).json();
-      room = new LivekitClient.Room();
-      room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
-        if (track.kind === "audio") document.body.appendChild(track.attach());
-      });
-      room.on(LivekitClient.RoomEvent.Disconnected, () => reset(T[lang].ended));
-      await room.connect(url, token);
-      await room.localParticipant.setMicrophoneEnabled(true);
-      render();
-      status.textContent = T[lang].connected;
-      btn.classList.add("on"); btn.disabled = false;
-    } catch (e) {
-      if (room) await room.disconnect();
-      reset(T[lang].failed + e.message);
+  <main>
+    <article class="call-card" aria-labelledby="page-title">
+      <div class="card-header">
+        <h1 id="page-title" data-t="title"></h1>
+        <p class="lead" data-t="intro"></p>
+      </div>
+
+      <section id="voice-stage" class="voice-stage" data-state="idle" aria-label="Call controls">
+        <div class="orb-wrap" aria-hidden="true">
+          <div class="orb-ring orb-ring-outer" id="ring-outer"></div>
+          <div class="orb-ring" id="ring-inner"></div>
+          <div class="orb-core">
+            <svg class="orb-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" x2="12" y1="19" y2="22"></line>
+            </svg>
+            <div class="eq-bars" id="eq-bars">
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+            </div>
+          </div>
+        </div>
+
+        <p id="status" class="status-line" role="status" aria-live="polite"></p>
+        <p id="substatus" class="substatus"></p>
+
+        <div class="timer-row" aria-label="Call duration">
+          <span id="timer" class="timer-text">00:00 / 05:00</span>
+          <div class="timer-track" aria-hidden="true">
+            <div id="timer-fill" class="timer-fill"></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="mute" type="button" class="btn btn-secondary" aria-pressed="false" hidden>
+            <svg id="mute-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" x2="12" y1="19" y2="22"></line>
+            </svg>
+            <svg id="mute-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <line x1="2" x2="22" y1="2" y2="22"></line>
+              <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"></path>
+              <path d="M5 10v2a7 7 0 0 0 12 5"></path>
+              <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
+              <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
+              <line x1="12" x2="12" y1="19" y2="22"></line>
+            </svg>
+            <span id="mute-label"></span>
+          </button>
+
+          <button id="call" type="button" class="btn btn-primary">
+            <svg id="call-icon-start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <svg id="call-icon-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
+              <line x1="22" x2="2" y1="2" y2="22"></line>
+            </svg>
+            <span id="call-label"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card-notes" aria-labelledby="notes-heading">
+        <h2 id="notes-heading" class="notes-title" data-t="notesTitle"></h2>
+        <ul class="notes-list">
+          <li>
+            <svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span data-t="noteCrm"></span>
+          </li>
+          <li>
+            <svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span data-t="noteLimit"></span>
+          </li>
+          <li>
+            <svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path>
+            </svg>
+            <span data-t="noteColdStart"></span>
+          </li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="page-footer" data-t="footer"></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.js"></script>
+  <script>
+    const T = {
+      pt: {
+        pageTitle: "Tally — Fale com a assistente",
+        title: "Fale com a assistente da Tally",
+        intro: "A Tally é uma empresa fictícia de controle de estoque para pequenas lojas. Quem atende é uma <strong>inteligência artificial</strong>, e a conversa é transcrita.",
+        ready: "Pronta para atender pelo navegador",
+        readySub: "Permita o acesso ao microfone quando solicitado",
+        call: "Ligar",
+        callAgain: "Ligar novamente",
+        hangup: "Desligar",
+        mute: "Silenciar",
+        unmute: "Ativar mic",
+        mutedSub: "Microfone silenciado",
+        unmutedSub: "Microfone ativo — pode falar",
+        muteError: "Não foi possível alterar o microfone.",
+        connecting: "Conectando…",
+        connectingSub: "Preparando a chamada de voz",
+        coldStartSub: "Acordando a assistente — pode levar até 20 segundos",
+        connected: "Conectado. Pode falar.",
+        waitingAgent: "Aguardando a assistente atender…",
+        agentConnected: "Assistente conectada — pode falar",
+        ending: "Encerrando ligação…",
+        ended: "Ligação encerrada.",
+        duration: "Duração: ",
+        failed: "Não foi possível ligar",
+        failedFallback: "Verifique o microfone e tente novamente.",
+        httpError: (code) => `erro ${code} ao iniciar a chamada`,
+        notesTitle: "Antes de ligar",
+        noteCrm: "<strong>CRM de demonstração (HubSpot):</strong> os dados que você confirmar podem ser vistos por quem mantém esta demo. Use dados de teste — nome, e-mail e telefone inventados funcionam.",
+        noteLimit: "<strong>Até 5 minutos:</strong> cada ligação dura no máximo 5 minutos e é encerrada automaticamente ao final.",
+        noteColdStart: "<strong>Tempo de resposta inicial:</strong> se a assistente estiver parada, ela pode levar até 20 segundos para atender.",
+        footer: "Tally · Empresa fictícia para demonstração de agente SDR por voz",
+      },
+      en: {
+        pageTitle: "Tally — Talk to the assistant",
+        title: "Talk to Tally's assistant",
+        intro: "Tally is a fictional inventory software company for small shops. The assistant is an <strong>artificial intelligence</strong>, and the call is transcribed.",
+        ready: "Ready to connect in your browser",
+        readySub: "Allow microphone access when prompted",
+        call: "Call",
+        callAgain: "Call again",
+        hangup: "Hang up",
+        mute: "Mute",
+        unmute: "Unmute",
+        mutedSub: "Microphone muted",
+        unmutedSub: "Microphone active — go ahead",
+        muteError: "Couldn't toggle the microphone.",
+        connecting: "Connecting…",
+        connectingSub: "Setting up the voice call",
+        coldStartSub: "Waking up the assistant — can take up to 20 seconds",
+        connected: "Connected. Go ahead and talk.",
+        waitingAgent: "Waiting for the assistant to pick up…",
+        agentConnected: "Assistant connected — go ahead and talk",
+        ending: "Ending call…",
+        ended: "Call ended.",
+        duration: "Duration: ",
+        failed: "Couldn't place the call",
+        failedFallback: "Check your microphone and try again.",
+        httpError: (code) => `server error (${code}) starting the call`,
+        notesTitle: "Before you call",
+        noteCrm: "<strong>Demo CRM (HubSpot):</strong> whatever you confirm can be seen by the person running this demo. Use test data — a made-up name, e-mail and phone work.",
+        noteLimit: "<strong>Up to 5 minutes:</strong> calls last at most 5 minutes and end automatically when time is up.",
+        noteColdStart: "<strong>Initial pickup time:</strong> if the assistant is idle, it can take up to 20 seconds to pick up.",
+        footer: "Tally · Fictional company for a voice SDR agent demo",
+      },
+    };
+
+    const stage = document.getElementById("voice-stage");
+    const btn = document.getElementById("call");
+    const callLabel = document.getElementById("call-label");
+    const callIconStart = document.getElementById("call-icon-start");
+    const callIconEnd = document.getElementById("call-icon-end");
+
+    const muteBtn = document.getElementById("mute");
+    const muteLabel = document.getElementById("mute-label");
+    const muteIconOn = document.getElementById("mute-icon-on");
+    const muteIconOff = document.getElementById("mute-icon-off");
+
+    const statusEl = document.getElementById("status");
+    const substatusEl = document.getElementById("substatus");
+    const timerEl = document.getElementById("timer");
+    const timerFill = document.getElementById("timer-fill");
+    const eqBars = Array.from(document.querySelectorAll(".eq-bar"));
+    const ringInner = document.getElementById("ring-inner");
+    const ringOuter = document.getElementById("ring-outer");
+    const langBtns = Array.from(document.querySelectorAll("[data-lang]"));
+
+    const MAX_SECONDS = 300;
+    const attachedAudio = [];
+
+    let room = null;
+    let isBusy = false;
+    let isMuted = false;
+    let hasEndedCall = false;
+    let lastDuration = "";
+    let callStartedAt = 0;
+    let timerInterval = null;
+    let coldStartTimeout = null;
+    let levelFrame = null;
+    let lang = navigator.language.toLowerCase().startsWith("pt") ? "pt" : "en";
+
+    function t() {
+      return T[lang];
     }
-  };
-  render();
-</script>
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.min(MAX_SECONDS, Math.floor(sec)));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function setState(state, msg, sub = "") {
+      stage.dataset.state = state;
+      statusEl.textContent = msg;
+      substatusEl.textContent = sub;
+    }
+
+    function setMuteUI(muted) {
+      isMuted = muted;
+      muteBtn.setAttribute("aria-pressed", String(muted));
+      muteLabel.textContent = muted ? t().unmute : t().mute;
+      muteIconOn.hidden = muted;
+      muteIconOff.hidden = !muted;
+    }
+
+    function updateLangButtons() {
+      langBtns.forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+        b.disabled = room !== null || isBusy; // language is fixed for the whole call
+      });
+    }
+
+    function render() {
+      const dict = t();
+      document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+      document.title = dict.pageTitle;
+      stage.setAttribute("aria-label", lang === "pt" ? "Controle da ligação" : "Call controls");
+      document.querySelectorAll("[data-t]").forEach((el) => {
+        el.innerHTML = dict[el.dataset.t];
+      });
+      updateLangButtons();
+      setMuteUI(isMuted);
+
+      if (room) {
+        callLabel.textContent = dict.hangup;
+      } else {
+        callLabel.textContent = hasEndedCall ? dict.callAgain : dict.call;
+      }
+
+      if (stage.dataset.state === "idle") {
+        if (hasEndedCall) {
+          statusEl.textContent = dict.ended;
+          substatusEl.textContent = lastDuration ? `${dict.duration}${lastDuration}` : "";
+        } else {
+          statusEl.textContent = dict.ready;
+          substatusEl.textContent = dict.readySub;
+        }
+      }
+    }
+
+    langBtns.forEach((b) => {
+      b.onclick = () => {
+        if (room || isBusy || b.dataset.lang === lang) return;
+        lang = b.dataset.lang;
+        if (stage.dataset.state === "error") {
+          stage.dataset.state = "idle";
+          hasEndedCall = false;
+        }
+        render();
+      };
+    });
+
+    function clearTimers() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      if (coldStartTimeout) { clearTimeout(coldStartTimeout); coldStartTimeout = null; }
+      if (levelFrame) { cancelAnimationFrame(levelFrame); levelFrame = null; }
+    }
+
+    function cleanupAudio() {
+      while (attachedAudio.length) {
+        const el = attachedAudio.pop();
+        el.remove();
+      }
+      ringInner.style.transform = "";
+      ringOuter.style.transform = "";
+      eqBars.forEach((bar) => { bar.style.height = "6px"; });
+    }
+
+    function startTimer() {
+      callStartedAt = Date.now();
+      timerEl.textContent = "00:00 / 05:00";
+      timerFill.style.width = "0%";
+      timerFill.classList.remove("warn");
+      timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - callStartedAt) / 1000;
+        timerEl.textContent = `${formatTime(elapsed)} / 05:00`;
+        const pct = Math.min(100, (elapsed / MAX_SECONDS) * 100);
+        timerFill.style.width = `${pct}%`;
+        timerFill.classList.toggle("warn", elapsed >= MAX_SECONDS - 60);
+      }, 500);
+    }
+
+    function animateVoiceLevels() {
+      if (!room || stage.dataset.state !== "connected") return;
+      const localLevel = isMuted ? 0 : (room.localParticipant?.audioLevel || 0);
+      let remoteLevel = 0;
+      if (room.remoteParticipants) {
+        room.remoteParticipants.forEach((p) => {
+          if (p.audioLevel > remoteLevel) remoteLevel = p.audioLevel;
+        });
+      }
+      const level = Math.max(localLevel, remoteLevel);
+
+      const now = performance.now() / 220;
+      const weights = [0.55, 0.85, 1.0, 0.8, 0.5];
+      eqBars.forEach((bar, i) => {
+        const wave = 0.5 + 0.5 * Math.sin(now + i * 1.15);
+        const activeHeight = 6 + Math.min(20, (level * 42 * weights[i]) + (level > 0.02 ? wave * 5 : wave * 2));
+        bar.style.height = `${Math.round(activeHeight)}px`;
+      });
+
+      const scaleInner = 1 + Math.min(0.18, level * 0.35);
+      const scaleOuter = 1 + Math.min(0.28, level * 0.5);
+      ringInner.style.transform = `scale(${scaleInner.toFixed(3)})`;
+      ringOuter.style.transform = `scale(${scaleOuter.toFixed(3)})`;
+
+      levelFrame = requestAnimationFrame(animateVoiceLevels);
+    }
+
+    function reset(msg, sub = "", state = "idle", ended = false) {
+      clearTimers();
+      cleanupAudio();
+      room = null;
+      isBusy = false;
+      hasEndedCall = ended;
+      setMuteUI(false);
+      muteBtn.hidden = true;
+      btn.classList.remove("on");
+      btn.disabled = false;
+      callIconStart.hidden = false;
+      callIconEnd.hidden = true;
+      callLabel.textContent = ended ? t().callAgain : t().call;
+      updateLangButtons();
+      setState(state, msg, sub);
+    }
+
+    muteBtn.onclick = async () => {
+      if (!room) return;
+      const nextMuted = !isMuted;
+      muteBtn.disabled = true;
+      try {
+        await room.localParticipant.setMicrophoneEnabled(!nextMuted);
+        setMuteUI(nextMuted);
+        substatusEl.textContent = nextMuted ? t().mutedSub : t().unmutedSub;
+      } catch (e) {
+        substatusEl.textContent = t().muteError;
+      } finally {
+        muteBtn.disabled = false;
+      }
+    };
+
+    btn.onclick = async () => {
+      if (room) {
+        btn.disabled = true;
+        muteBtn.disabled = true;
+        statusEl.textContent = t().ending;
+        await room.disconnect();
+        return;
+      }
+
+      isBusy = true;
+      btn.disabled = true;
+      updateLangButtons();
+      setState("connecting", t().connecting, t().connectingSub);
+      coldStartTimeout = setTimeout(() => {
+        if (stage.dataset.state === "connecting") {
+          substatusEl.textContent = t().coldStartSub;
+        }
+      }, 3500);
+
+      try {
+        const res = await fetch("/api/call_token?lang=" + encodeURIComponent(lang));
+        if (!res.ok) throw new Error(t().httpError(res.status));
+        const { url, token } = await res.json();
+
+        room = new LivekitClient.Room();
+        room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
+          if (track.kind === "audio") {
+            const el = track.attach();
+            el.hidden = true;
+            document.body.appendChild(el);
+            attachedAudio.push(el);
+            if (stage.dataset.state === "connected") {
+              substatusEl.textContent = t().agentConnected;
+            }
+          }
+        });
+        room.on(LivekitClient.RoomEvent.Disconnected, () => {
+          lastDuration = callStartedAt ? formatTime((Date.now() - callStartedAt) / 1000) : "";
+          reset(t().ended, lastDuration ? `${t().duration}${lastDuration}` : "", "idle", true);
+        });
+
+        await room.connect(url, token);
+        await room.localParticipant.setMicrophoneEnabled(true);
+
+        if (coldStartTimeout) { clearTimeout(coldStartTimeout); coldStartTimeout = null; }
+        isBusy = false;
+        setState("connected", t().connected, t().waitingAgent);
+        callLabel.textContent = t().hangup;
+        callIconStart.hidden = true;
+        callIconEnd.hidden = false;
+        btn.classList.add("on");
+        btn.disabled = false;
+
+        setMuteUI(false);
+        muteBtn.hidden = false;
+        muteBtn.disabled = false;
+        updateLangButtons();
+
+        startTimer();
+        animateVoiceLevels();
+      } catch (e) {
+        if (room) {
+          try { await room.disconnect(); } catch (_) {}
+        }
+        reset(t().failed, e.message || t().failedFallback, "error", false);
+      }
+    };
+
+    render();
+  </script>
 </body>
 </html>
