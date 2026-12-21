@@ -59,7 +59,7 @@ class FakeCrm:
 
     async def find_contact_by_phone(self, phone: str) -> Contact | None:
         for cid, c in self.contacts.items():
-            if same_phone(c["phone"], phone):
+            if c["phone"] and same_phone(c["phone"], phone):
                 deals = [
                     DealRef(did, d["name"], d["updated"])
                     for did, d in self.deals.items()
@@ -72,7 +72,8 @@ class FakeCrm:
         self.calls.append(("upsert_contact", {"name": name, "phone": phone, "email": email, "contact_id": contact_id}))
         if contact_id is not None and contact_id not in self.contacts:
             raise CrmError(f"Contact {contact_id} not found.")
-        match = contact_id or next((cid for cid, c in self.contacts.items() if same_phone(c["phone"], phone)), None)
+        match = contact_id or next((cid for cid, c in self.contacts.items()
+                                    if phone and c["phone"] and same_phone(c["phone"], phone)), None)
         cid = match or self._id("contact", self.contacts)
         self.contacts[cid] = {"name": name, "phone": phone, "email": email}
         return cid

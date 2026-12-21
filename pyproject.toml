@@ -10,6 +10,9 @@ dependencies = [
   "mcp>=1.9",
   "google-api-python-client>=2.204.1",
   "google-auth>=2.63.7",
+  "livekit-agents[anthropic,cartesia,deepgram,silero]>=1.9.6",
+  "livekit-api>=2.0",
+  "python-dotenv>=1.0",
 ]
 
 [dependency-groups]

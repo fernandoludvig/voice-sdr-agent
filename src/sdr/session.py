@@ -55,7 +55,8 @@ def spoken_slot(dt: datetime) -> str:
 
 class CallSession:
     def __init__(self, crm: Crm, calendar: Calendar, gate: ConfirmationGate, company: Company,
-                 caller_phone: str, now: Callable[[], datetime]) -> None:
+                 caller_phone: str | None, now: Callable[[], datetime]) -> None:
+        """caller_phone is the caller ID; None for a browser call, which has none."""
         self.crm, self.calendar, self.gate, self.company = crm, calendar, gate, company
         self.caller_phone, self.now = caller_phone, now
         self.scope = Scope()
@@ -78,6 +79,9 @@ class CallSession:
         self.writes.append({"op": op, "draft_id": draft_id, "values": values})
 
     async def lookup_caller(self) -> str:
+        if not self.caller_phone:
+            return ("Ligação pelo navegador: não há número de origem. Siga como contato novo e peça um telefone "
+                    "para o vendedor retornar (vai em alt_phone).")
         try:
             contact = await self.crm.find_contact_by_phone(self.caller_phone)
         except CrmError as e:
@@ -92,12 +96,19 @@ class CallSession:
         return f"Cliente já cadastrado: {contact.name}. Nenhum negócio aberto."
 
     def propose_lead(self, lead: LeadFields) -> str:
-        fields = lead.model_dump() | {"phone": self.caller_phone}  # the CRM phone is always the caller ID
+        if self.caller_phone:  # the CRM phone is always the caller ID; another number only goes to the note
+            phone = self.caller_phone
+            spoken_phone = f"telefone terminado em {' '.join(''.join(filter(str.isdigit, phone))[-4:])}"
+        else:  # browser call: no caller ID, so the dictated number, read back digit by digit and confirmed
+            phone = lead.alt_phone
+            spoken_phone = f"telefone {' '.join(filter(str.isdigit, phone))}" if phone else "sem telefone"
+        fields = lead.model_dump() | {"phone": phone}
+        if not self.caller_phone:
+            fields["alt_phone"] = None  # it became the main phone
         draft = self.gate.propose("lead", fields)
         email = f"e-mail {spell_email(fields['email'])}" if fields["email"] else "sem e-mail"
-        digits = "".join(c for c in self.caller_phone if c.isdigit())
         self._readback = (draft.id, f"Deixa eu confirmar: {fields['name']}, da empresa {fields['company']}, {email}, "
-                                    f"telefone terminado em {' '.join(digits[-4:])}. Se estiver tudo certo, responda só sim; se não, me diga o que corrigir.")
+                                    f"{spoken_phone}. Se estiver tudo certo, responda só sim; se não, me diga o que corrigir.")
         return (f"draft_id={draft.id}. O sistema vai ler os dados para o cliente; não repita. "
                 "Só chame commit_lead depois que ele responder.")
 
@@ -128,6 +139,19 @@ class CallSession:
         self.scope.contact_id, self.scope.deal_id, self.scope.lead = contact_id, deal_id, f
         nxt = "Ofereça horários com offer_slots." if f["qualified"] else "Não ofereça reunião; agradeça e encerre."
         return f"Dados gravados no CRM. {nxt}"
+
+    async def leave_message(self) -> str:
+        """Browser stand-in for a transfer. The note text is fixed: nothing the caller did not confirm reaches the CRM."""
+        if not self.scope.deal_id:
+            return ("Sem cadastro confirmado nesta ligação. Agradeça, diga que um vendedor não tem como retornar sem os "
+                    "dados e ofereça registrar nome e telefone; se ela não quiser, despeça-se.")
+        try:
+            await self.crm.add_note(self.scope.deal_id, "Pediu para falar com uma pessoa do time de vendas "
+                                                        "(ligação pelo navegador, sem transferência).")
+        except CrmError as e:
+            return f"Erro no CRM ({e}). Diga que um vendedor vai retornar."
+        self._write("add_note", "", {"deal_id": self.scope.deal_id})
+        return "Recado anotado no negócio. Diga que um vendedor vai retornar pelo telefone confirmado."
 
     async def offer_slots(self) -> str:
         lead = self.scope.lead

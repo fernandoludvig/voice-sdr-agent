@@ -63,7 +63,8 @@ class McpCrm:
         return Contact(found.group(2), header.group(1) if header else found.group(1), deals)
 
     async def upsert_contact(self, name: str, phone: str, email: str | None, contact_id: str | None = None) -> str:
-        args = {"name": name, "phone": phone} | ({"email": email} if email else {})
+        # shortcut: a browser caller may have no phone; untested against the real MCP (no RD account, cost-zero decision)
+        args = {"name": name} | ({"phone": phone} if phone else {}) | ({"email": email} if email else {})
         args |= {"contact_id": contact_id} if contact_id else {"match_by": "phone"}
         return self._id(await self._call("rdcrm_upsert_contact", args))
 

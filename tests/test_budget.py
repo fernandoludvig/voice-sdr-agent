@@ -6,7 +6,8 @@ from sdr.budget import CLOSED_MESSAGE, Budget
 from sdr.config import load_company
 
 SP = ZoneInfo("America/Sao_Paulo")
-COMPANY = load_company(Path(__file__).parent.parent / "company.yaml")
+# Fixed rate so 600 s hits the $1 cap whatever company.yaml measures.
+COMPANY = load_company(Path(__file__).parent.parent / "company.yaml").model_copy(update={"usd_per_minute": 0.10})
 
 
 class Clock:

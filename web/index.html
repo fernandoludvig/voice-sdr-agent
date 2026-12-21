@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen Planilhas — fale com a assistente</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5; color: #1a1a1a; }
+  button { font-size: 1.15rem; padding: .8rem 1.6rem; border-radius: .5rem; border: 0; background: #1d4ed8; color: #fff; cursor: pointer; }
+  button[disabled] { opacity: .6; cursor: default; }
+  button.on { background: #b91c1c; }
+  #status { margin-top: 1rem; color: #444; min-height: 1.5em; }
+  .note { font-size: .9rem; color: #555; }
+</style>
+</head>
+<body>
+<h1>Fale com a assistente da Lumen Planilhas</h1>
+<p>A Lumen Planilhas é uma empresa fictícia. Quem atende é uma <strong>inteligência artificial</strong>, e a conversa é transcrita.</p>
+<p class="note">Os dados que você confirmar vão para um CRM simulado. Use dados de teste, se preferir. Cada ligação dura no máximo 5 minutos.</p>
+<button id="call">Ligar</button>
+<p id="status" role="status" aria-live="polite"></p>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.js"></script>
+<script>
+  const btn = document.getElementById("call"), status = document.getElementById("status");
+  let room = null;
+  function reset(msg) { room = null; btn.textContent = "Ligar"; btn.classList.remove("on"); btn.disabled = false; status.textContent = msg; }
+  btn.onclick = async () => {
+    if (room) { btn.disabled = true; await room.disconnect(); return; }
+    btn.disabled = true; status.textContent = "Conectando…";
+    try {
+      const { url, token } = await (await fetch("/token")).json();
+      room = new LivekitClient.Room();
+      room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
+        if (track.kind === "audio") document.body.appendChild(track.attach());
+      });
+      room.on(LivekitClient.RoomEvent.Disconnected, () => reset("Ligação encerrada."));
+      await room.connect(url, token);
+      await room.localParticipant.setMicrophoneEnabled(true);
+      status.textContent = "Conectado. Pode falar.";
+      btn.textContent = "Desligar"; btn.classList.add("on"); btn.disabled = false;
+    } catch (e) {
+      if (room) await room.disconnect();
+      reset("Não foi possível ligar: " + e.message);
+    }
+  };
+</script>
+</body>
+</html>

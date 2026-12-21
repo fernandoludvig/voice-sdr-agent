@@ -16,5 +16,7 @@ slots_horizon_days: 5
 max_call_seconds: 300
 calls_per_caller_per_day: 3
 daily_usd_cap: 1.00
-# Placeholder until the voice spike measures the real cost per minute.
-usd_per_minute: 0.10
+# Measured in the voice spike (2026-12-21): Haiku + Deepgram; Cartesia TTS stays inside its free quota.
+usd_per_minute: 0.006
+# Cartesia free plan: 20K characters/month ≈ 650/day. The real cap of the public demo.
+daily_tts_chars: 650
