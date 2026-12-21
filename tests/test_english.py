@@ -115,3 +115,8 @@ def test_token_leva_o_idioma_validado(monkeypatch):
         return api.TokenVerifier("k", "s" * 32).verify(token).attributes
     assert attrs("lang=en") == {"lang": "en"}
     assert attrs("lang=<script>") == {"lang": "pt"} and attrs("") == {"lang": "pt"}
+
+
+def test_prompt_pede_email_soletrado_nos_dois_idiomas():
+    for lang in ("pt", "en"):
+        assert "soletrar o e-mail letra por letra" in build_system_prompt(COMPANY, browser=True, lang=lang)

@@ -91,6 +91,20 @@ it's Clarke with an E"` and `"is that right"` are not), run of 2026-12-21:
 first run of this eval scored 3/33: the gate was refusing natural yeses ("sim, pode gravar") and the agent
 gave up. Fixing that, without loosening what counts as a yes, is in the commit history.
 
+## Where the gate stops
+
+The gate guarantees that nothing is written without the caller hearing it and saying yes. It does not
+guarantee the caller listened. In a real English call on the live demo, with a Brazilian accent, the
+speech-to-text heard "Smith Apparel" as "Smith Perot" and "ann at smithapparel" as "n at smithapril". The
+readback said exactly that, the caller said "yes", and the CRM got the confirmed (wrong) data. The gate did
+its job: the record matches what was read and approved. A long, letter-by-letter readback still invites a
+reflexive yes.
+
+What changed after that call: the agent now asks callers to spell the e-mail letter by letter, which speech
+recognition gets right far more often than an invented word like "smithapparel". Not done (yet): splitting
+the readback into one confirmation per field, which would make the call longer and spend more of the TTS
+quota.
+
 ## What the agent revealed about my own MCP server
 
 Building this against [rdstation-crm-mcp](https://github.com/fernandoludvig/rdstation-crm-mcp) exposed two
