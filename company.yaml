@@ -18,5 +18,5 @@ calls_per_caller_per_day: 3
 daily_usd_cap: 1.00
 # Measured in the voice spike (2026-12-21): Haiku + Deepgram; Cartesia TTS stays inside its free quota.
 usd_per_minute: 0.006
-# Cartesia free plan: 20K characters/month ≈ 650/day. The real cap of the public demo.
-daily_tts_chars: 650
+# Cartesia free plan: 20K characters/month (~10 calls of ~2K). The real cap of the public demo.
+monthly_tts_chars: 20000

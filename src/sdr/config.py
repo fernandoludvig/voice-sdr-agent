@@ -21,7 +21,7 @@ class Company(BaseModel):
     calls_per_caller_per_day: int = 3
     daily_usd_cap: float = 1.00
     usd_per_minute: float
-    daily_tts_chars: int = 650
+    monthly_tts_chars: int = 20_000
 
 
 def load_company(path: str | Path) -> Company:

@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+secrets/
+.venv/
+.git/
+.claude/
+.superpowers/
+docs/
+spike/
+tests/
+evals/
+web/
+scripts/
+**/__pycache__/
+.pytest_cache/

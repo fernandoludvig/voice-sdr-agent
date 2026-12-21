@@ -16,7 +16,7 @@
 <body>
 <h1>Fale com a assistente da Lumen Planilhas</h1>
 <p>A Lumen Planilhas é uma empresa fictícia. Quem atende é uma <strong>inteligência artificial</strong>, e a conversa é transcrita.</p>
-<p class="note">Os dados que você confirmar vão para um CRM simulado. Use dados de teste, se preferir. Cada ligação dura no máximo 5 minutos.</p>
+<p class="note">Os dados que você confirmar vão para um CRM simulado. Use dados de teste, se preferir. Cada ligação dura no máximo 5 minutos. Se a assistente estiver parada, ela pode levar até 20 segundos para atender.</p>
 <button id="call">Ligar</button>
 <p id="status" role="status" aria-live="polite"></p>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.js"></script>
@@ -28,7 +28,7 @@
     if (room) { btn.disabled = true; await room.disconnect(); return; }
     btn.disabled = true; status.textContent = "Conectando…";
     try {
-      const { url, token } = await (await fetch("/token")).json();
+      const { url, token } = await (await fetch("/api/call_token")).json();
       room = new LivekitClient.Room();
       room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
         if (track.kind === "audio") document.body.appendChild(track.attach());

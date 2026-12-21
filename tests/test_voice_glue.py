@@ -59,11 +59,15 @@ def test_numero_recusado_pelo_budget_nunca_cria_sessao():
     assert len(made) == COMPANY.calls_per_caller_per_day
 
 
-def test_teto_diario_de_caracteres_de_voz_fecha_o_atendimento():
-    budget = Budget(COMPANY, lambda: NOW)
+def test_teto_mensal_de_caracteres_de_voz_atravessa_dias_e_zera_no_mes():
+    clock = SimpleNamespace(now=NOW)
+    budget = Budget(COMPANY, lambda: clock.now)
     assert budget.admit("web:a")
-    budget.record_call("web:a", 60, tts_chars=COMPANY.daily_tts_chars)
+    budget.record_call("web:a", 60, tts_chars=COMPANY.monthly_tts_chars)
+    clock.now = datetime(2026, 12, 31, 9, tzinfo=SP)  # another day, same month: still closed
     assert not budget.admit("web:b")
+    clock.now = datetime(2027, 1, 1, 9, tzinfo=SP)
+    assert budget.admit("web:b")
 
 
 async def test_leitura_e_falada_pelo_codigo_e_cancela_a_fala_do_modelo():
@@ -111,7 +115,7 @@ async def test_recado_so_anota_em_lead_confirmado_e_com_texto_fixo():
 
 def test_identidade_usa_o_ip_que_o_proxy_viu_e_nao_o_que_o_cliente_inventou():
     import importlib.util
-    spec = importlib.util.spec_from_file_location("token_page", Path(__file__).parent.parent / "web" / "server.py")
+    spec = importlib.util.spec_from_file_location("call_token", Path(__file__).parent.parent / "web" / "api" / "call_token.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.caller_identity("6.6.6.6, 1.2.3.4", "10.0.0.1", trust_proxy=True) == "web:1.2.3.4"
