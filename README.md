@@ -4,8 +4,9 @@ A voice agent that answers inbound leads, qualifies them, books a meeting with a
 the CRM **only what the caller confirmed out loud**.
 
 It talks Brazilian Portuguese, runs on [LiveKit Agents](https://docs.livekit.io/agents/) with Claude Haiku 5.5,
-and reaches the CRM through [rdstation-crm-mcp](https://github.com/fernandoludvig/rdstation-crm-mcp), an MCP
-server I wrote for RD Station CRM.
+and writes to HubSpot (the live demo) or to RD Station through
+[rdstation-crm-mcp](https://github.com/fernandoludvig/rdstation-crm-mcp), an MCP server I wrote. The agent
+doesn't know which: both sit behind the same five-operation interface (`src/sdr/crm.py`).
 
 ## The problem
 
@@ -40,8 +41,9 @@ browser ──WebRTC──► LiveKit Cloud room ◄── worker (src/sdr/voice
                                CallSession + ConfirmationGate (src/sdr/session.py, gate.py)
                                               │
                       ┌───────────────────────┴───────────────────────┐
-                RD Station CRM via MCP                       Google Calendar
-            (in-memory fake in the public demo)       (in-memory fake when unset)
+            CRM: HubSpot (live demo)                          Google Calendar
+                 RD Station via MCP                      (in-memory fake when unset)
+                 in-memory fake (eval)
 ```
 
 The same `CallSession`, gate and six tools run behind three shells: the voice worker, a terminal chat
@@ -87,9 +89,11 @@ and a contact couldn't be created without an e-mail. Both are fixed on the serve
 
 ## The public demo
 
-- It uses an **in-memory fake CRM** with the same tools, formats and errors as the MCP server. RD Station's
-  API needs a paid plan; the demo is meant to run at zero cost. The real path (token → MCP) is the same code
-  with `RDSTATION_CRM_TOKEN` set.
+- It writes to a **real CRM: a free HubSpot account** (`src/sdr/hubspot_crm.py`). RD Station's API needs a
+  paid plan, so the RD path (token → MCP) is the same agent with `RDSTATION_CRM_TOKEN` set instead; with
+  neither token it falls back to an in-memory fake, which the eval uses.
+- HubSpot indexes new contacts for search after a few seconds, so the same number calling twice within
+  seconds can create a duplicate contact. Within one call it can't: the agent keeps the contact id it wrote.
 - It's a **browser call** (no phone number), so there is no caller ID: the agent asks for a number, reads it
   back digit by digit and saves it only after a yes. "Talk to a person" leaves a fixed note for the
   salesperson instead of transferring.
