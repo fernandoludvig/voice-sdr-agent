@@ -16,7 +16,7 @@ AFFIRMATIVE = {"sim", "isso", "certo", "correto", "confirmo", "confirmado", "pod
                "beleza", "ok", "fechado", "claro", "positivo", "uhum", "aham"}
 FILLER = {"mesmo", "ser", "ta", "esta", "tudo", "e", "ai", "sim", "senhor", "senhora", "certinho", "isso",
           # consent verbs and thanks: "pode gravar, obrigada" is a yes; alone they are not
-          "gravar", "marcar", "seguir", "salvar", "registrar", "obrigado", "obrigada"}
+          "gravar", "marcar", "seguir", "salvar", "registrar", "obrigado", "obrigada", "agora"}
 
 
 def _tokens(text: str) -> list[str]:
@@ -75,8 +75,11 @@ class ConfirmationGate:
         if not draft.read:
             raise GateRefused("O rascunho não foi lido para o cliente. Proponha de novo.")
         if self.turn != draft.turn + 1:
-            raise GateRefused("O cliente ainda não respondeu a este rascunho (ou já passou a vez). Leia o rascunho e espere a resposta.")
+            raise GateRefused("A confirmação só vale na resposta logo depois da leitura. Proponha de novo agora "
+                              "(mesmos dados, ou corrigidos); o sistema relê. Não peça confirmação com suas palavras.")
         if not is_affirmative(self.last_user_text):
-            raise GateRefused("O cliente não confirmou. Pergunte o que precisa corrigir e proponha de novo.")
+            raise GateRefused("A resposta não foi um sim simples. Se a pessoa corrigiu algo, proponha de novo com a "
+                              "correção; se concordou, proponha de novo com os mesmos dados. O sistema relê e pede só "
+                              "um sim. Não peça confirmação com suas palavras.")
         self._used.add(draft_id)
         return copy.deepcopy(draft.fields)

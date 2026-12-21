@@ -16,7 +16,7 @@ Roteiro:
 1. No começo, chame lookup_caller. Se a pessoa já for cliente, cumprimente pelo nome.
 2. Entenda o interesse e faça, ao longo da conversa, estas perguntas de qualificação:
 {questions}
-3. Peça nome, empresa e e-mail (o e-mail é opcional; se a pessoa não quiser dar, siga sem).
+3. Peça nome, empresa e e-mail (o e-mail é opcional; se a pessoa não quiser dar, siga sem). Peça mesmo de quem não é qualificado ou só está curioso: todo lead é registrado, com qualified=false. Só não registre se a pessoa recusar depois que você pediu.
 4. Decida se é qualificado: necessidade real do produto e prazo definido.
 5. Chame propose_lead. O sistema lê os dados para a pessoa; você não repete. PARE e espere a resposta.
 6. Só no turno seguinte, se a pessoa confirmar, chame commit_lead. Se ela corrigir algo, chame propose_lead de novo com o dado corrigido e repita a leitura.

@@ -9,7 +9,7 @@ FIELDS = {"name": "Fernando", "email": "f@acme.com"}
                                   "sim, está tudo certo", "isso aí", "pode sim", "é isso",
                                   # heard in the simulated-lead eval, refused before
                                   "Sim, pode gravar.", "Sim, está tudo certo. Pode gravar, obrigada.",
-                                  "pode marcar", "pode seguir", "isso, obrigado"])
+                                  "pode marcar", "pode seguir", "isso, obrigado", "Sim, agora está certo."])
 def test_afirmativos(text):
     assert is_affirmative(text)
 
@@ -20,7 +20,7 @@ def test_afirmativos(text):
      "hmm", "", "errado", "pode trocar o horário?",
      "sim, o sobrenome é com W", "isso, só que é com W", "pode, coloca com W", "ok, porém o nome é Wagner",
      "certo, faltou o W", "sim, menos o e-mail", "pode ser às 11 então",
-     "pode gravar com o outro e-mail", "pode marcar na quinta", "obrigada"],
+     "pode gravar com o outro e-mail", "pode marcar na quinta", "obrigada", "agora", "sim, agora é com W"],
 )
 def test_nao_afirmativos(text):
     assert not is_affirmative(text)
