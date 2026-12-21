@@ -107,7 +107,7 @@ cp .env.example .env               # LiveKit, Anthropic, Deepgram, Cartesia keys
 uv run pytest -q                   # offline suite: fake CRM, fake calendar, scripted model
 uv run python -m sdr.cli           # chat with the agent in the terminal (spends Anthropic credits)
 uv run python -m sdr.voice dev     # voice worker
-uv run python web/server.py        # call page on http://localhost:8765
+uv run python scripts/web_dev.py        # call page on http://localhost:8765
 ```
 
 ## Deploy

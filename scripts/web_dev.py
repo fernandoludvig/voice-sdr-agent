@@ -1,6 +1,6 @@
 """Local stand-in for the Vercel deployment: serves index.html and /api/call_token on 127.0.0.1:8765.
 
-    uv run python web/server.py
+    uv run python scripts/web_dev.py
 """
 
 import os
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1] / "web"  # kept out of web/: Vercel treats a server.py there as the app
 load_dotenv(HERE.parent / ".env")
 sys.path.insert(0, str(HERE / "api"))
 from call_token import handler  # noqa: E402

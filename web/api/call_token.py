@@ -1,4 +1,4 @@
-"""GET /api/call_token -> {"url", "token"} for a fresh LiveKit room. A Vercel Python function; web/server.py
+"""GET /api/call_token -> {"url", "token"} for a fresh LiveKit room. A Vercel Python function; scripts/web_dev.py
 serves the same handler locally. The per-caller and monthly caps live in the worker (sdr.voice), keyed by
 the identity minted here.
 """

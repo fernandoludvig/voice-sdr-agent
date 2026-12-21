@@ -1,7 +1,7 @@
 """LiveKit voice shell for browser calls: the same CallSession, gate and tools the text loop and eval use.
 
     uv run python -m sdr.voice download-files   # once (Silero VAD)
-    uv run python -m sdr.voice dev              # worker; the page is web/ (Vercel; web/server.py locally)
+    uv run python -m sdr.voice dev              # worker; the page is web/ (Vercel; scripts/web_dev.py locally)
 """
 
 import asyncio
